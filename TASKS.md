@@ -24,8 +24,8 @@ Checkbox task backlog for the approved MVP, organized by milestone.
 - [x] M0.5 Set up `styles/tokens.css` (approved palette + spacing/typography tokens; WCAG AA contrast of actual token pairings verified computationally) and `styles/base.css` (+ `components.css`, `responsive.css` with bottom-nav/sidebar switch at 768px)
 - [x] M0.6 Add `.gitignore`, `README.md` (credits per spec §13), `public/favicon.svg` (+ original `public/logo.svg`)
 - [x] M0.7 Create `.github/workflows/deploy.yml`: checkout → `npm ci` → `npm run test` → `npm run build` → `actions/upload-pages-artifact` → `actions/deploy-pages`, permissions `pages: write` + `id-token: write`, environment `github-pages` (Node.js 22 LTS in CI)
-- [ ] M0.8 Configure repo Settings → Pages → Source: **GitHub Actions** (one-time manual step)
-- [ ] M0.9 Push to `main`, verify the deployed skeleton URL loads — **pipeline proven before feature work begins**
+- [x] M0.8 Configure repo Settings → Pages → Source: **GitHub Actions** (one-time manual step)
+- [x] M0.9 Push to `main`, verify the deployed skeleton URL loads — **pipeline proven before feature work begins** (live: https://a213601-ukm.github.io/encorely/ — HTML, JS, CSS, favicon all 200 at the `/encorely/` subpath; HashRouter deep-route 404 expected and safe)
 
 ## Milestone M1 — Pure Logic & Full Test Suite
 

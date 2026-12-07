@@ -41,9 +41,9 @@ npm run test     # Vitest, single run, exits — CI-suitable
 
 ## Deployment (GitHub Pages)
 
-One-time manual step: repository **Settings → Pages → Source: GitHub Actions**.
+**Live site:** https://a213601-ukm.github.io/encorely/
 
-After that, every push to `main` runs `.github/workflows/deploy.yml`:
+Repository **Settings → Pages → Source: GitHub Actions** is configured. Every push to `main` runs `.github/workflows/deploy.yml`:
 checkout → `npm ci` → `npm run test` → `npm run build` → `actions/upload-pages-artifact` → `actions/deploy-pages`.
 
 ## Third-party credits
@@ -59,8 +59,8 @@ The Encorely logo, wordmark, and ticket-inspired favicon in `public/` are origin
 
 ## Current development status
 
-**Milestone M0 — Scaffold & Application Foundation: complete.**
+**Milestone M0 — Scaffold & Deploy Pipeline: complete and deployed.**
 
 - ✅ Project scaffold, routing shell (7 routes), approved design tokens, responsive nav structure, landing page, CI deploy workflow, foundation smoke tests
+- ✅ GitHub repository (public, `a213601-ukm/encorely`), Pages configured with GitHub Actions source, first push, and verified live deployment
 - 🚧 Onboarding wizard, dashboard, timeline, budget, checklist, share, and the I'm Running Late flow are **not yet implemented** — their routes show an explicit "under development" placeholder, and no fake data or calculations are displayed
-- ⏳ Not yet done: GitHub repository creation, Pages configuration, first push/deploy

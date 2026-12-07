@@ -93,10 +93,14 @@ Checkbox task backlog for the approved MVP, organized by milestone.
 
 **Owner: T (with D reviewing copy). DoD: all three pages fully functional.**
 
-- [ ] M5.1 Budget page — categories, add/edit/delete lines, paid/unpaid, totals, remaining, overspend warning, "still needed on concert day" split (all 2 dp)
-- [ ] M5.2 Checklist page — suggestions per venue/ticket/transport/activities; CRUD; progress bar; organizer-restriction reminder
-- [ ] M5.3 Share page — formatted plain-text itinerary (readable in dark-mode chats); `navigator.share` when available; clipboard fallback with "Copied!" feedback; manual select-and-copy textarea
-- [ ] M5.4 Sample-data label included in shared text when `meta.isSample`
+- [x] M5.1 Budget page — categories, add/edit/delete lines (inline editor with validation; delete confirms), paid/unpaid toggle, totals, remaining, overspend warning with suggestions, "still needed on concert day" split (all 2 dp via the integer-sen budget engine); editable total budget (RM 0 valid); zero-cost expenses accepted; negative/non-numeric amounts rejected with field-level messages; changes persist via `updatePlan` (delay baseline preserved — budget edits never touch scheduling inputs)
+- [x] M5.2 Checklist page — suggestions per venue/ticket/transport/activities (from `checklist.js`, labelled by category groups); completion toggles with live progress bar; custom-item add/edit/delete; reset-progress confirmation; persistent organizer-restriction warning banner; custom items and progress survive regeneration (buildChecklist merge semantics); dashboard progress derives from the same plan
+- [x] M5.3 Share page — formatted plain-text itinerary built from the actual derived timeline/budget/warnings (departure, chronological items with day-rollover labels, notes, optional budget block); `navigator.share` when available; clipboard copy with "Copied!" feedback; manual select-and-copy textarea fallback; no sensitive data; explicit "no cross-device sync" note
+- [x] M5.4 Sample-data label included in shared text when `meta.isSample` (plus preview badge)
+
+**M5 verification:** 216 automated tests across 10 suites all green; `npm run build` succeeds; all routes enabled in both navigation layouts (5-item bottom nav on mobile, sidebar on desktop); every page has an empty state when no plan exists; UnderConstruction placeholder removed — no page uses it anymore.
+
+**M5 notes:** all pages edit the plan through `PlanContext.updatePlan` with pure transforms (no business logic in components, no new schema). Manual browser verification of these screens is pending (see README status + final report).
 
 ## Milestone M6 — Landing, Polish & Final Deploy
 

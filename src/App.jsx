@@ -16,13 +16,14 @@ import Budget from './pages/Budget.jsx'
 import Checklist from './pages/Checklist.jsx'
 import Share from './pages/Share.jsx'
 
-// Nav destinations enabled as their milestones land. M3: dashboard + timeline.
+// All MVP routes are implemented (M2 wizard, M3 dashboard/timeline, M4
+// Running Late, M5 budget/checklist/share).
 const navItems = [
   { to: '/dashboard', label: 'Home', icon: Home, enabled: true },
   { to: '/timeline', label: 'Timeline', icon: RouteIcon, enabled: true },
-  { to: '/budget', label: 'Budget', icon: Wallet, enabled: false },
-  { to: '/checklist', label: 'Checklist', icon: ListChecks, enabled: false },
-  { to: '/share', label: 'Share', icon: Share2, enabled: false },
+  { to: '/budget', label: 'Budget', icon: Wallet, enabled: true },
+  { to: '/checklist', label: 'Checklist', icon: ListChecks, enabled: true },
+  { to: '/share', label: 'Share', icon: Share2, enabled: true },
 ]
 
 function Brand() {
@@ -52,7 +53,7 @@ function AppShell({ children }) {
               </NavLink>
             ))}
         </nav>
-        <p className="sidebar-status">{hasPlan ? 'Plan saved ✓' : 'Onboarding & plan · M2'}</p>
+        <p className="sidebar-status">{hasPlan ? 'Plan saved ✓' : 'No plan yet'}</p>
       </aside>
 
       <div className="main-content">

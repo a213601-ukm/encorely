@@ -1218,6 +1218,240 @@ select.input {
   flex-wrap: wrap;
 }
 
+/* ---- Budget page (§6.6) ---- */
+
+.budget-summary-card {
+  padding: var(--space-4);
+  margin: var(--space-2) 0 var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.budget-summary-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4) var(--space-5);
+  align-items: start;
+}
+
+@media (min-width: 768px) {
+  .budget-summary-grid {
+    grid-template-columns: 1fr 2fr;
+  }
+}
+
+.budget-breakdown {
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.budget-categories {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.budget-categories li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.budget-dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+}
+
+.budget-cat-name {
+  font: var(--font-body-strong);
+}
+
+.budget-cat-amount {
+  margin-left: auto;
+  font: var(--font-body-strong);
+}
+
+.expense-view {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.expense-amount {
+  font: var(--font-body-strong);
+}
+
+.expense-head-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.expense-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  font: var(--font-body);
+}
+
+/* ---- Checklist page (§6.7) ---- */
+
+.checklist-progress {
+  padding: var(--space-4);
+  margin-bottom: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.checklist-group {
+  margin-bottom: var(--space-5);
+}
+
+.checklist-group-title {
+  margin-bottom: var(--space-3);
+}
+
+.checklist-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.checklist-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.checklist-item-editing {
+  border-bottom: none;
+}
+
+.checklist-item-editing .input {
+  flex: 1;
+}
+
+.checkbox {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: transparent;
+  transition: background-color 150ms, border-color 150ms, color 150ms;
+}
+
+.checkbox:hover {
+  border-color: var(--primary);
+}
+
+.checkbox-on {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--bg-midnight);
+}
+
+.checklist-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.checklist-item-done .checklist-label {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.checklist-item-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.checklist-add {
+  padding: var(--space-4);
+  margin-top: var(--space-2);
+}
+
+.checklist-add-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.checklist-add-row .input {
+  flex: 1;
+}
+
+/* ---- Share page (§6.8) ---- */
+
+.share-budget-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+  font: var(--font-body-strong);
+  min-height: 44px;
+}
+
+.share-text-card {
+  padding: var(--space-4);
+  margin: var(--space-2) 0 var(--space-4);
+}
+
+.share-text {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Menlo, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.share-feedback {
+  min-height: 1.5em;
+  margin: var(--space-2) 0 0;
+  color: var(--success);
+}
+
+.share-manual {
+  padding: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.share-textarea {
+  width: 100%;
+  resize: vertical;
+  font-family: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Menlo, Consolas, monospace;
+  font-size: 14px;
+}
+
+
 
 /* ---- Modal (§5.6) ---- */
 

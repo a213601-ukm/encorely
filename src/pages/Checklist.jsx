@@ -20,6 +20,7 @@ import {
   nextCustomItemId,
   deleteChecklistItem,
   updateChecklistItem,
+  toggleChecklistItem,
   CHECKLIST_CATEGORIES,
 } from '../logic/checklist.js'
 
@@ -89,7 +90,7 @@ export default function Checklist() {
     updatePlan((currentPlan) => ({ ...currentPlan, checklist: transform(currentPlan.checklist) }))
 
   const toggleItem = (id) =>
-    setChecklist((items) => items.map((item) => (item.id === id ? { ...item, done: !item.done } : item)))
+    updatePlan((currentPlan) => toggleChecklistItem(currentPlan, id))
 
   const addCustom = () => {
     const label = newItemText.trim()

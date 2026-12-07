@@ -6,9 +6,12 @@ import {
   nextCustomItemId,
   deleteChecklistItem,
   updateChecklistItem,
+  toggleChecklistItem,
   normalizeChecklistCategory,
 } from '../src/logic/checklist.js'
 import { createSamplePlan } from '../src/logic/sampleData.js'
+import { createPlanFromDraft, schedulingInputsChanged } from '../src/logic/planState.js'
+import { roundTripPlan } from '../src/logic/persistence.js'
 
 describe('generateChecklistSuggestions — venue and ticket variants', () => {
   it('generates outdoor-specific items (rain gear) for outdoor venues', () => {
@@ -385,3 +388,306 @@ describe('purity', () => {
     expect(JSON.stringify(plan)).toBe(snapshot)
   })
 })
+
+// ---------------------------------------------------------------------------
+// Post-release bug regression: generated checklist items could not be
+// toggled, edited, or deleted on a plan created through the wizard.
+//
+// Root cause: createPlanFromDraft saves a fresh plan with checklist: [] —
+// the suggestions the UI shows are DERIVED by buildChecklist. The old toggle/
+// edit/delete helpers only mutated plan.checklist, so on a fresh plan every
+// operation was a no-op (custom items worked because they ARE stored in
+// plan.checklist). The sample plan worked because loadSamplePlan materializes
+// buildChecklist(sample).items into plan.checklist before saving.
+
+describe('fresh wizard plan — generated items are operable (post-release regression)', () => {
+  // A plan exactly as the wizard saves it: empty stored checklist.
+  function freshWizardPlan() {
+    const draft = wizardDraft()
+    const plan = createPlanFromDraft(draft)
+    expect(plan.checklist).toEqual([])
+    return plan
+  }
+
+  it('toggleChecklistItem checks and unchecks a generated item on a fresh plan', () => {
+    const plan = freshWizardPlan()
+    const derivedIds = buildChecklist(plan).items.map((i) => i.id)
+    expect(derivedIds).toContain('chk_ticket')
+
+    const checked = toggleChecklistItem(plan, 'chk_ticket')
+    // Visible state flips immediately (dashboard/progress derive from this).
+    expect(buildChecklist(checked).items.find((i) => i.id === 'chk_ticket').done).toBe(true)
+    expect(buildChecklist(checked).progress.done).toBe(1)
+
+    const unchecked = toggleChecklistItem(checked, 'chk_ticket')
+    expect(buildChecklist(unchecked).items.find((i) => i.id === 'chk_ticket').done).toBe(false)
+    expect(buildChecklist(unchecked).progress.done).toBe(0)
+  })
+
+  it('toggle survives a storage round-trip (refresh) and creates no duplicates', () => {
+    const plan = freshWizardPlan()
+    const checked = toggleChecklistItem(plan, 'chk_phone_charged')
+    const { ok, plan: reloaded } = roundTripPlan(checked)
+    expect(ok).toBe(true)
+    const rebuilt = buildChecklist(reloaded)
+    expect(rebuilt.items.find((i) => i.id === 'chk_phone_charged').done).toBe(true)
+    expect(rebuilt.items.filter((i) => i.id === 'chk_phone_charged')).toHaveLength(1)
+    expect(rebuilt.progress.done).toBe(1)
+  })
+
+  it('deleteChecklistItem permanently removes a generated item on a fresh plan', () => {
+    const plan = freshWizardPlan()
+    const totalBefore = buildChecklist(plan).progress.total
+    const deleted = deleteChecklistItem(plan, 'chk_ticket')
+    expect(buildChecklist(deleted).items.some((i) => i.id === 'chk_ticket')).toBe(false)
+    expect(buildChecklist(deleted).progress.total).toBe(totalBefore - 1)
+    // The dismissed id is recorded so regeneration never recreates it.
+    expect(deleted.checklistMeta.dismissed).toContain('chk_ticket')
+  })
+
+  it('deleted suggestions stay deleted after a storage round-trip on a fresh plan', () => {
+    const plan = freshWizardPlan()
+    const deleted = deleteChecklistItem(plan, 'chk_powerbank')
+    const { ok, plan: reloaded } = roundTripPlan(deleted)
+    expect(ok).toBe(true)
+    const rebuilt = buildChecklist(reloaded)
+    expect(rebuilt.items.some((i) => i.id === 'chk_powerbank')).toBe(false)
+    expect(rebuilt.progress.total).toBe(buildChecklist(plan).progress.total - 1)
+  })
+
+  it('editing a generated item on a fresh plan persists label and category', () => {
+    const plan = freshWizardPlan()
+    const edited = updateChecklistItem(plan, 'chk_ticket', {
+      label: 'Printed ticket from organizer email',
+      category: 'Transportation',
+    })
+    const { ok, plan: reloaded } = roundTripPlan(edited)
+    expect(ok).toBe(true)
+    const ticket = buildChecklist(reloaded).items.find((i) => i.id === 'chk_ticket')
+    expect(ticket.label).toBe('Printed ticket from organizer email')
+    expect(ticket.category).toBe('Transportation')
+    expect(buildChecklist(reloaded).items.filter((i) => i.id === 'chk_ticket')).toHaveLength(1)
+  })
+
+  it('custom items still toggle and delete on a fresh plan', () => {
+    let plan = freshWizardPlan()
+    plan = {
+      ...plan,
+      checklist: [...plan.checklist, makeCustomItem('chk_custom_1', 'Fan banner', false, 'Fan items')],
+    }
+    const checked = toggleChecklistItem(plan, 'chk_custom_1')
+    expect(buildChecklist(checked).items.find((i) => i.id === 'chk_custom_1').done).toBe(true)
+
+    const deleted = deleteChecklistItem(checked, 'chk_custom_1')
+    const rebuilt = buildChecklist(deleted)
+    expect(rebuilt.items.some((i) => i.id === 'chk_custom_1')).toBe(false)
+    expect(deleted.checklistMeta?.dismissed ?? []).not.toContain('chk_custom_1')
+  })
+
+  it('dashboard progress reflects the full derived checklist and updates immediately', () => {
+    // progressPercent in Dashboard.jsx computes round(done/total*100) from
+    // checklist.progress — same derivation as buildChecklist.
+    const plan = freshWizardPlan()
+    const before = buildChecklist(plan).progress
+    expect(before.done).toBe(0)
+    expect(before.total).toBeGreaterThan(8)
+
+    let progress = { p: 0 }
+    for (const id of ['chk_ticket', 'chk_id']) {
+      const next = toggleChecklistItem(plan, id)
+      progress = buildChecklist(next).progress
+    }
+    // Recomputed against the final toggled state of the two known items.
+    const twoToggled = toggleChecklistItem(toggleChecklistItem(plan, 'chk_ticket'), 'chk_id')
+    const final = buildChecklist(twoToggled).progress
+    expect(final.done).toBe(2)
+    expect(final.total).toBe(before.total)
+    expect(Math.round((final.done / final.total) * 100)).toBe(
+      Math.round((2 / before.total) * 100)
+    )
+  })
+
+  it('checklist operations leave budget, timeline inputs, and delay metadata unchanged', () => {
+    const plan = freshWizardPlan()
+    const budgetBefore = JSON.stringify(plan.budget)
+    const activitiesBefore = JSON.stringify(plan.activities)
+    const lateBefore = JSON.stringify(plan.late)
+
+    const toggled = toggleChecklistItem(plan, 'chk_ticket')
+    const edited = updateChecklistItem(toggled, 'chk_ticket', { label: 'My ticket' })
+    const deleted = deleteChecklistItem(edited, 'chk_water')
+
+    expect(JSON.stringify(deleted.budget)).toBe(budgetBefore)
+    expect(JSON.stringify(deleted.activities)).toBe(activitiesBefore)
+    expect(JSON.stringify(deleted.late)).toBe(lateBefore)
+    // schedulingInputsChanged must stay false — a confirmed Running Late
+    // revision survives checklist edits.
+    expect(schedulingInputsChanged(plan, deleted)).toBe(false)
+  })
+
+  it('toggle/delete/update are pure on a fresh plan (input plan not mutated)', () => {
+    const plan = freshWizardPlan()
+    const snapshot = JSON.stringify(plan)
+    toggleChecklistItem(plan, 'chk_ticket')
+    deleteChecklistItem(plan, 'chk_water')
+    updateChecklistItem(plan, 'chk_shoes', { label: 'x' })
+    expect(JSON.stringify(plan)).toBe(snapshot)
+  })
+
+  it('unknown item ids are no-ops that still return a plan', () => {
+    const plan = freshWizardPlan()
+    const toggled = toggleChecklistItem(plan, 'chk_nonexistent')
+    expect(toggled).not.toBeNull()
+    expect(buildChecklist(toggled).progress.done).toBe(0)
+    const deleted = deleteChecklistItem(plan, 'chk_nonexistent')
+    expect(buildChecklist(deleted).items).toHaveLength(buildChecklist(plan).items.length)
+  })
+})
+
+describe('sample concert plan — generated items remain operable', () => {
+  // loadSamplePlan materializes suggestions into plan.checklist before saving,
+  // so the sample always exercised the materialized path.
+  function savedSamplePlan() {
+    const sample = createSamplePlan()
+    return { ...sample, checklist: buildChecklist(sample).items }
+  }
+
+  it('generated items toggle, persist through storage, and update progress', () => {
+    const plan = savedSamplePlan()
+    const totalBefore = buildChecklist(plan).progress.total
+    const checked = toggleChecklistItem(plan, 'chk_ticket')
+    expect(buildChecklist(checked).items.find((i) => i.id === 'chk_ticket').done).toBe(true)
+    expect(buildChecklist(checked).progress.done).toBe(1)
+
+    const { ok, plan: reloaded } = roundTripPlan(checked)
+    expect(ok).toBe(true)
+    const rebuilt = buildChecklist(reloaded)
+    expect(rebuilt.items.find((i) => i.id === 'chk_ticket').done).toBe(true)
+    expect(rebuilt.progress.done).toBe(1)
+    expect(rebuilt.progress.total).toBe(totalBefore)
+    expect(rebuilt.items.filter((i) => i.id === 'chk_ticket')).toHaveLength(1)
+  })
+
+  it('generated items delete permanently with the dismissed record', () => {
+    const plan = savedSamplePlan()
+    const deleted = deleteChecklistItem(plan, 'chk_shoes')
+    const { ok, plan: reloaded } = roundTripPlan(deleted)
+    expect(ok).toBe(true)
+    const rebuilt = buildChecklist(reloaded)
+    expect(rebuilt.items.some((i) => i.id === 'chk_shoes')).toBe(false)
+    expect(reloaded.checklistMeta.dismissed).toContain('chk_shoes')
+  })
+
+  it('custom items on the sample plan keep working (toggle + delete)', () => {
+    let plan = savedSamplePlan()
+    plan = {
+      ...plan,
+      checklist: [...plan.checklist, makeCustomItem('chk_custom_1', 'Earplugs', false, 'Essentials')],
+    }
+    const checked = toggleChecklistItem(plan, 'chk_custom_1')
+    expect(buildChecklist(checked).items.find((i) => i.id === 'chk_custom_1').done).toBe(true)
+    const deleted = deleteChecklistItem(checked, 'chk_custom_1')
+    expect(buildChecklist(deleted).items.some((i) => i.id === 'chk_custom_1')).toBe(false)
+  })
+})
+
+describe('existing saved plan (pre-fix, v1) — materialized items stay compatible', () => {
+  // Simulates a plan saved BEFORE this fix, but where the user had already
+  // materialized some progress through the derived-view workaround path: a
+  // v1 plan whose checklist holds a subset of the suggestions plus custom
+  // items — the helpers must keep working identically (no duplicates).
+  function legacySavedPlan() {
+    const plan = createSamplePlan()
+    plan.checklist = [
+      { id: 'chk_ticket', label: 'Ticket', done: true, source: 'suggested', category: 'Essentials' },
+      { id: 'chk_custom_1', label: 'Earplugs', done: false, source: 'custom', category: 'Essentials' },
+    ]
+    plan.checklistMeta = { dismissed: ['chk_water'] }
+    return plan
+  }
+
+  it('a legacy materialized item toggles and persists without duplication', () => {
+    const plan = legacySavedPlan()
+    const unchecked = toggleChecklistItem(plan, 'chk_ticket')
+    const rebuilt = buildChecklist(unchecked)
+    expect(rebuilt.items.find((i) => i.id === 'chk_ticket').done).toBe(false)
+    expect(rebuilt.items.filter((i) => i.id === 'chk_ticket')).toHaveLength(1)
+    const { ok, plan: reloaded } = roundTripPlan(unchecked)
+    expect(ok).toBe(true)
+    expect(buildChecklist(reloaded).items.find((i) => i.id === 'chk_ticket').done).toBe(false)
+  })
+
+  it('a dismissed suggestion from a legacy plan is never recreated', () => {
+    const plan = legacySavedPlan()
+    const rebuilt = buildChecklist(plan)
+    expect(rebuilt.items.some((i) => i.id === 'chk_water')).toBe(false)
+    // Materializing that item via toggle must not resurrect it either.
+    const toggled = toggleChecklistItem(plan, 'chk_water')
+    expect(buildChecklist(toggled).items.some((i) => i.id === 'chk_water')).toBe(false)
+  })
+
+  it('legacy custom items toggle and delete as before', () => {
+    const plan = legacySavedPlan()
+    const checked = toggleChecklistItem(plan, 'chk_custom_1')
+    expect(buildChecklist(checked).items.find((i) => i.id === 'chk_custom_1').done).toBe(true)
+    const deleted = deleteChecklistItem(checked, 'chk_custom_1')
+    expect(buildChecklist(deleted).items.some((i) => i.id === 'chk_custom_1')).toBe(false)
+    // chk_water's dismissed record survives the custom deletion untouched.
+    expect(deleted.checklistMeta.dismissed).toEqual(['chk_water'])
+  })
+
+  it('editing a legacy materialized item preserves its category choice', () => {
+    const plan = legacySavedPlan()
+    const edited = updateChecklistItem(plan, 'chk_ticket', { category: 'Clothing and comfort' })
+    const rebuilt = buildChecklist(edited)
+    expect(rebuilt.items.find((i) => i.id === 'chk_ticket').category).toBe('Clothing and comfort')
+    expect(rebuilt.items.filter((i) => i.id === 'chk_ticket')).toHaveLength(1)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// helpers for the regression suite above
+
+function wizardDraft() {
+  // Minimal valid draft (same shape planState tests use) that produces an
+  // outdoor + LRT + merch plan with generated suggestions.
+  return {
+    concert: {
+      artist: 'Yuna',
+      concertName: 'Night Garden Tour',
+      date: '2027-03-20',
+      venue: 'Axata Hall',
+      city: 'Kuala Lumpur',
+      indoor: false,
+      ticketType: 'seated',
+      gateOpenTime: '19:00',
+      startTime: '21:00',
+    },
+    timelinePrefs: {
+      arrivalTarget: 'relaxed',
+      customSettledMinutesBeforeStart: 15,
+      earlyQueue: 'ask',
+      entryQueueMinutes: 30,
+      settleMinutes: 15,
+    },
+    transport: { method: 'lrt', travelMinutes: 40, bufferMinutes: 10 },
+    activities: [
+      {
+        id: 'act_merch_1',
+        name: 'Merch queue',
+        category: 'merch',
+        location: 'insideVenue',
+        durationMinutes: 30,
+        minDurationMinutes: 15,
+        priority: 'optional',
+        canShorten: true,
+        canSkip: false,
+        preferred: false,
+      },
+    ],
+    budget: {
+      totalBudget: 300,
+      items: [{ id: 'exp_1', category: 'ticket', label: 'Seat', amount: 250, paid: true }],
+    },
+  }
+}

@@ -123,10 +123,49 @@ export function makeCustomItem(id, label, done = false, category = 'Essentials')
 }
 
 /**
+ * Toggle a checklist item's completion state. Returns a NEW plan (pure).
+ *
+ * Works for both materialized items (already stored in plan.checklist) and
+ * generated suggestions that exist only in the derived checklist: a plan
+ * created from the wizard starts with an empty stored checklist, so toggling
+ * a suggestion must first record it (with its toggled state) in the stored
+ * checklist for the change to persist across refreshes.
+ *
+ * @param {object} plan
+ * @param {string} itemId
+ * @returns {object} new plan
+ */
+export function toggleChecklistItem(plan, itemId) {
+  const checklist = Array.isArray(plan.checklist) ? plan.checklist : []
+  if (checklist.some((item) => item.id === itemId)) {
+    return {
+      ...plan,
+      checklist: checklist.map((item) => (item.id === itemId ? { ...item, done: !item.done } : item)),
+    }
+  }
+  const derived = buildChecklist(plan).items.find((item) => item.id === itemId)
+  if (!derived) return plan
+  return {
+    ...plan,
+    checklist: [
+      ...checklist,
+      {
+        id: derived.id,
+        label: derived.label,
+        done: derived.done !== true,
+        source: derived.source,
+        category: derived.category,
+      },
+    ],
+  }
+}
+
+/**
  * Remove a checklist item from a plan, permanently. Custom items vanish with
  * their entry; SUGGESTED items are remembered in checklistMeta.dismissed so
- * regeneration never recreates them. Completion progress on all other items
- * is untouched. Returns a NEW plan (pure).
+ * regeneration never recreates them — including suggestions that were never
+ * materialized in the stored checklist (a fresh plan derives them). Completion
+ * progress on all other items is untouched. Returns a NEW plan (pure).
  *
  * @param {object} plan
  * @param {string} itemId - id of the checklist item to delete
@@ -136,9 +175,10 @@ export function deleteChecklistItem(plan, itemId) {
   const checklist = (Array.isArray(plan.checklist) ? plan.checklist : []).filter(
     (item) => item.id !== itemId
   )
-  const wasSuggested = (plan.checklist || []).some(
-    (item) => item.id === itemId && item.source !== 'custom'
-  )
+  const wasSuggested =
+    (Array.isArray(plan.checklist) ? plan.checklist : []).some(
+      (item) => item.id === itemId && item.source !== 'custom'
+    ) || generateChecklistSuggestions(plan).some((item) => item.id === itemId)
   if (!wasSuggested) return { ...plan, checklist }
   const dismissed = new Set(
     Array.isArray(plan.checklistMeta?.dismissed) ? plan.checklistMeta.dismissed : []
@@ -154,7 +194,9 @@ export function deleteChecklistItem(plan, itemId) {
 /**
  * Update a checklist item's label and/or category (editing). Returns a NEW
  * plan; the dismissed list is never touched, so editing a suggested item
- * cannot recreate its original version anywhere.
+ * cannot recreate its original version anywhere. A suggestion that exists
+ * only in the derived checklist (fresh plan, empty stored checklist) is
+ * materialized with its edits so they persist across refreshes.
  *
  * @param {object} plan
  * @param {string} itemId
@@ -162,15 +204,43 @@ export function deleteChecklistItem(plan, itemId) {
  * @returns {object} new plan
  */
 export function updateChecklistItem(plan, itemId, patch) {
-  const checklist = (Array.isArray(plan.checklist) ? plan.checklist : []).map((item) => {
-    if (item.id !== itemId) return item
+  const checklist = Array.isArray(plan.checklist) ? plan.checklist : []
+  if (checklist.some((item) => item.id === itemId)) {
     return {
-      ...item,
-      ...(typeof patch.label === 'string' && patch.label.trim() !== '' ? { label: patch.label } : {}),
-      ...(patch.category !== undefined ? { category: normalizeChecklistCategory(patch.category) } : {}),
+      ...plan,
+      checklist: checklist.map((item) => {
+        if (item.id !== itemId) return item
+        return {
+          ...item,
+          ...(typeof patch.label === 'string' && patch.label.trim() !== ''
+            ? { label: patch.label }
+            : {}),
+          ...(patch.category !== undefined
+            ? { category: normalizeChecklistCategory(patch.category) }
+            : {}),
+        }
+      }),
     }
-  })
-  return { ...plan, checklist }
+  }
+  const derived = buildChecklist(plan).items.find((item) => item.id === itemId)
+  if (!derived) return { ...plan, checklist }
+  return {
+    ...plan,
+    checklist: [
+      ...checklist,
+      {
+        id: derived.id,
+        label:
+          typeof patch.label === 'string' && patch.label.trim() !== '' ? patch.label : derived.label,
+        done: derived.done === true,
+        source: derived.source,
+        category:
+          patch.category !== undefined
+            ? normalizeChecklistCategory(patch.category)
+            : derived.category,
+      },
+    ],
+  }
 }
 
 /**

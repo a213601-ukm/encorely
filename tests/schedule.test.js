@@ -41,7 +41,7 @@ describe('generateTimeline — normal feasible concert schedule', () => {
 
   it('returns the five-stage pipeline items in chronological order', () => {
     const stages = result.items.filter((i) => i.stage).map((i) => i.stage)
-    expect(stages).toEqual(['arrival', 'queue', 'admission', 'settled', 'start'])
+    expect(stages).toEqual(['arrival', 'gate', 'queue', 'admission', 'settled', 'start'])
     const starts = result.items.map((i) => i.start)
     for (let i = 1; i < starts.length; i++) {
       expect(starts[i]).toBeGreaterThanOrEqual(starts[i - 1])
@@ -69,11 +69,16 @@ describe('generateTimeline — normal feasible concert schedule', () => {
     }
   })
 
-  it('marks fixed anchors (admission-clamped events, concert start) as fixed', () => {
+  it('marks only organizer-provided anchors (gate opening, concert start) as fixed', () => {
     const startItem = result.items.find((i) => i.id === 'concertStart')
     expect(startItem.fixed).toBe(true)
+    const gateItem = result.items.find((i) => i.id === 'gateOpen')
+    expect(gateItem.fixed).toBe(true)
+    expect(gateItem.start).toBe(result.minutes.gateOpen)
+    // admission is an estimate derived from the queue assumption, not an
+    // organizer-provided time — it must NOT carry the fixed/locked badge.
     const admissionItem = result.items.find((i) => i.id === 'admission')
-    expect(admissionItem.fixed).toBe(true)
+    expect(admissionItem.fixed).toBe(false)
     // travel is movable-but-essential
     expect(result.items.find((i) => i.id === 'travel').fixed).toBe(false)
   })

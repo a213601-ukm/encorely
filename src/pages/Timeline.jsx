@@ -1,9 +1,18 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { SlidersHorizontal, Info, AlertTriangle, Sparkles, Lock, Timer } from 'lucide-react'
+import {
+  SlidersHorizontal,
+  Info,
+  AlertTriangle,
+  Sparkles,
+  Lock,
+  Timer,
+  RotateCcw,
+} from 'lucide-react'
 import { usePlan } from '../context/PlanContext.jsx'
 import TimelineItem from '../components/TimelineItem.jsx'
 import AdjustAssumptionsPanel from '../components/AdjustAssumptionsPanel.jsx'
+import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { Banner } from '../components/FormControls.jsx'
 import { setActivityDuration, applyAssumptionPatch } from '../logic/planState.js'
 
@@ -12,11 +21,14 @@ import { setActivityDuration, applyAssumptionPatch } from '../logic/planState.js
  * chronological itinerary with the five-stage entry pipeline, fixed anchors
  * locked, movable activity durations editable inline, and the Adjust
  * assumptions + plain-language assumptions panels. Fixed event times (gate
- * opening, concert start) are never moved — the schedule re-derives.
+ * opening, concert start) are never moved — the schedule re-derives. When a
+ * confirmed Running Late delay exists, the badge shows the total delay and
+ * offers "Restore original schedule" (clears the confirmed delay only).
  */
 export default function Timeline() {
-  const { plan, timeline, late, updatePlan } = usePlan()
+  const { plan, timeline, late, clearLateRevision, updatePlan } = usePlan()
   const [showAssumptions, setShowAssumptions] = useState(false)
+  const [confirmRestore, setConfirmRestore] = useState(false)
 
   if (!plan) {
     return (
@@ -64,6 +76,20 @@ export default function Timeline() {
               </span>
             ) : null}
           </p>
+          {late ? (
+            <p className="text-secondary timeline-restore-line">
+              Original departure{' '}
+              <span className="text-numerics">{late.baselineDeparture ?? '—'}</span> · revised{' '}
+              <span className="text-numerics">{timeline?.departureTime ?? '—'}</span>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm timeline-restore-btn"
+                onClick={() => setConfirmRestore(true)}
+              >
+                <RotateCcw size={16} aria-hidden="true" /> Restore original schedule
+              </button>
+            </p>
+          ) : null}
         </div>
         <button
           type="button"
@@ -124,10 +150,29 @@ export default function Timeline() {
           ))}
         </ul>
         <p className="text-secondary">
-          <Lock size={14} aria-hidden="true" /> Gate opening and concert start are fixed anchors —
-          Encorely never moves them.
+          <Lock size={14} aria-hidden="true" /> Gate opening and concert start are fixed
+          organizer-provided anchors — Encorely never moves them. Admission is an estimate derived
+          from your queue assumption, not an official time.
         </p>
       </section>
+
+      <ConfirmDialog
+        open={confirmRestore}
+        title="Restore your original schedule?"
+        confirmLabel="Yes, restore original schedule"
+        cancelLabel="Keep the revised schedule"
+        onConfirm={() => {
+          setConfirmRestore(false)
+          clearLateRevision()
+        }}
+        onCancel={() => setConfirmRestore(false)}
+      >
+        <p>
+          This removes your confirmed {late?.delayMinutes}-minute delay and rebuilds the plan from
+          your original concert details — original activity durations and the original recommended
+          departure return. Your budget, checklist, and concert preferences are all kept.
+        </p>
+      </ConfirmDialog>
     </section>
   )
 }

@@ -486,6 +486,15 @@ function buildForwardTimeline(revisedPlan, revisedDeparture, now) {
     nearCursor += activity.durationMinutes
   }
   items.push({
+    kind: 'gateOpen',
+    id: 'gateOpen',
+    label: 'Gates open (organizer time)',
+    start: stages.gateOpen,
+    duration: 0,
+    fixed: true,
+    stage: 'gate',
+  })
+  items.push({
     kind: 'queue',
     id: 'queue',
     label: 'Join entry queue',
@@ -497,10 +506,10 @@ function buildForwardTimeline(revisedPlan, revisedDeparture, now) {
   items.push({
     kind: 'admission',
     id: 'admission',
-    label: 'Admission (entry into venue)',
+    label: 'Estimated admission (entry into venue)',
     start: stages.admission,
     duration: 0,
-    fixed: true,
+    fixed: false,
     stage: 'admission',
   })
   items.push({
@@ -593,12 +602,27 @@ function buildDiffRows(plan, overlays, originalTimeline, revisedTimeline, delayP
     const originalItem = originalById.get(activity.id)
     const revisedItem = revisedById.get(activity.id)
     const overlay = overlays.get(activity.id)
+    const fromStart = originalItem ? originalItem.start : null
+    const toStart = revisedItem ? revisedItem.start : null
+    const startShifted =
+      fromStart !== null && toStart !== null && fromStart !== toStart
+    // Display-only action classification (spec §8.4 shape unchanged):
+    //   skipped  — the activity was removed from the revised plan
+    //   shortened — its duration was reduced by the waterfall
+    //   rescheduled — timing changed, duration unchanged
+    //   unchanged — timing AND duration unchanged
     const action = overlay
       ? (overlay.skipped ? 'skipped' : 'shortened')
-      : 'unchanged'
+      : revisedItem && startShifted
+        ? 'rescheduled'
+        : 'unchanged'
     let reason
     if (overlay && reasons.has(activity.id)) {
       reason = `${delayPhrase} ${reasons.get(activity.id)}`
+    } else if (action === 'rescheduled') {
+      reason = `${delayPhrase} Rescheduled (later start, same duration) — everything downstream of your delayed departure shifts by the delay${
+        activity.priority === 'essential' ? '. Essential activities are never shortened or skipped.' : '.'
+      }`
     } else if (activity.priority === 'essential') {
       reason = `${delayPhrase} Unchanged — essential activities are never shortened or skipped.`
     } else {

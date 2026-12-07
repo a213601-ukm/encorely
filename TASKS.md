@@ -61,8 +61,8 @@ Checkbox task backlog for the approved MVP, organized by milestone.
 - [x] M2.10 Re-enterable editing: dashboard "Edit plan" pre-fills the wizard (draft built from the saved plan; checklist, meta, and confirmed delay metadata preserved on regeneration unless scheduling inputs changed)
 - [x] M2.11 Reset plan with confirmation dialog (cancel keeps the plan; confirm clears storage and returns to the landing page)
 
-**Early implementation (moved forward from M6.2 to ease testing):**
-- [x] M6.2 (early) Sample concert button — loads `sampleData.js` via `createSamplePlan()` + `buildChecklist()`, routes to the dashboard, labelled "Sample concert — fictional data for demo" (dashboard badge + landing caption); requires confirmation before replacing an existing saved plan
+**Early implementation (moved forward from M6.2 to ease testing; folded into M6.2 above):**
+- [x] Sample concert button — loads `sampleData.js` via `createSamplePlan()` + `buildChecklist()`, routes to the dashboard, labelled "Sample concert — fictional data for demo" (dashboard badge + landing caption); requires confirmation before replacing an existing saved plan
 
 ## Milestone M3 — Dashboard & Timeline
 
@@ -87,7 +87,7 @@ Checkbox task backlog for the approved MVP, organized by milestone.
 - [x] M4.5 Infeasible state — best-possible plan + explicit "you may miss entry" danger banner; confirm-or-reject both remain available; travel-buffer suggestion shown as advice only, never auto-removed
 - [x] M4.6 Re-verify M1.10 idempotency tests against the wired context — M1.10 late.test.js (31 tests) re-run green unchanged; new `tests/integration.test.js` covers context-level flows (assumption edits invalidate the confirmed baseline; budget/checklist edits preserve it; confirmed revision re-derives identically without compounding)
 
-**M3/M4 verification:** 216 automated tests across 10 suites (202 preserved + 14 new integration tests) all green; `npm run build` succeeds. Dashboard and timeline values are pure derivations — no business logic in components. Browser GUI automation was halted at the user's instruction; manual browser testing of these screens is pending (see README status + final report).
+**M3/M4 verification:** 216 automated tests across 10 suites (202 preserved + 14 new integration tests) all green; `npm run build` succeeds. Dashboard and timeline values are pure derivations — no business logic in components. Browser GUI automation was halted at the user's instruction; the owner has since performed a manual browser pass (feedback recorded under M6).
 
 ## Milestone M5 — Budget, Checklist, Share
 
@@ -100,20 +100,31 @@ Checkbox task backlog for the approved MVP, organized by milestone.
 
 **M5 verification:** 216 automated tests across 10 suites all green; `npm run build` succeeds; all routes enabled in both navigation layouts (5-item bottom nav on mobile, sidebar on desktop); every page has an empty state when no plan exists; UnderConstruction placeholder removed — no page uses it anymore.
 
-**M5 notes:** all pages edit the plan through `PlanContext.updatePlan` with pure transforms (no business logic in components, no new schema). Manual browser verification of these screens is pending (see README status + final report).
+**M5 notes:** all pages edit the plan through `PlanContext.updatePlan` with pure transforms (no business logic in components, no new schema). The owner's manual browser pass covered these screens (feedback recorded under M6).
 
 ## Milestone M6 — Landing, Polish & Final Deploy
 
 **Owner: T (with D on design feedback). DoD: deployed, tested, demo-ready.**
 
-- [ ] M6.1 Landing page — hero (tagline + gradient), intro, **Start Planning** + **Try Sample Concert** CTAs (sample labelled fictional), footer disclaimer + credits
-- [ ] M6.2 Sample concert button — loads `sampleData.js`, routes to dashboard, labelled everywhere it appears
-- [ ] M6.3 Polish pass — ticket-card motif, gradients, subtle animations, `prefers-reduced-motion`, spacing/hierarchy review with D (avoid admin-dashboard look)
-- [ ] M6.4 Accessibility — WCAG AA contrast spot-check on all token pairings, focus states, keyboard nav, semantic headings
-- [ ] M6.5 Mobile + desktop responsive verification (real device / emulator pass with D)
-- [ ] M6.6 Manual test script sign-off: wizard, sample, delay confirm/reject, refresh restore, share, navigation — checked below and dated
-- [ ] M6.7 Full `npm run test` + build + push → final deployed release
-- [ ] M6.8 README finalized — live URL, deployment steps, credits, disclaimer
+- [x] M6.1 Landing page — hero (tagline + gradient), intro, **Start Planning** + **Try Sample Concert** CTAs (sample labelled fictional), footer disclaimer + credits (implemented with M0 scaffold; polished in M6.3)
+- [x] M6.2 Sample concert button — loads `sampleData.js`, routes to dashboard, labelled everywhere it appears (implemented early with M2; deduplicated with M6.1)
+- [x] M6.3 Polish pass — ticket-card motif, gradients, subtle animations, `prefers-reduced-motion`, spacing/hierarchy review (desktop grid balance, wider Running Late preview, balanced landing feature cards, WCAG-AA midnight text on the pink Running Late CTA, no admin-dashboard look)
+- [x] M6.4 Accessibility — WCAG AA contrast spot-check on all token pairings (computed ratios for every used pairing, incl. badge-accent fix 3.79:1 → 7.36:1 and pink CTA → midnight 5.26:1), focus states, keyboard nav, semantic headings (source-level review done; final visual sign-off with D pending)
+- [ ] M6.5 Mobile + desktop responsive verification (real device / emulator pass with D — pending)
+- [ ] M6.6 Manual test script sign-off: wizard, sample, delay confirm/reject, refresh restore, share, navigation — owner's first pass done (feedback recorded below); re-verification of the M6 fixes and D's sign-off pending
+- [ ] M6.7 Full `npm run test` + build + push → final deployed release (local: 239 tests green + build verified; final push/deploy pending)
+- [x] M6.8 README finalized — live URL, problem/users/solution/USP, usage, stack, algorithm summaries, deployment steps, credits, disclaimer, known limitations, ILMUcode/Jom Bina acknowledgement
+
+**M6 bug fixes and improvements (from the owner's manual testing feedback):**
+
+- [x] Suggested checklist items can now be permanently deleted: deleted suggestion ids persist in a backwards-compatible optional `checklistMeta.dismissed` field and are never regenerated (including after refresh, unrelated plan updates, or editing a suggested item); reset-progress clears completion only; fresh plans still generate full suggestions; custom items remain deletable
+- [x] Custom checklist items get a category selector (Essentials / Clothing and comfort / Fan items / Transportation / Final preparation / Other) on both create and edit; the category persists after refresh; suggested items keep their generated categories; no new data model
+- [x] "Restore original schedule" action (dashboard panel + timeline header) with confirmation whenever a confirmed delay exists — clears confirmed delay metadata, recomputes the baseline schedule from the original inputs, restores original durations and departure, removes revised badges, and persists; budget, checklist, and concert preferences are untouched
+- [x] Confirmed-delay state is clearly communicated: total delay, original vs revised departure, and additional delay explicitly labelled as additional
+- [x] Running Late modal fixes: current recommended departure shown immediately (was "—"), rescheduled vs shortened vs skipped vs unchanged labels corrected (display only — scheduling algorithm unchanged), wider desktop preview with cancel/back/confirm actions, clearer planning-simulation wording
+- [x] Gate opening now appears as a clearly labelled fixed organizer anchor in the timeline; admission is labelled as an estimate (no longer badged fixed)
+- [x] Shared itinerary improved: official/estimated stage tags, original departure shown alongside the revised one, clearer disclaimer; checklist ticket item reminds users to verify whether the original digital ticket or dynamic QR code is required (screenshots may not be accepted)
+- [x] 23 regression tests added (216 preserved → 239 total); production build verified
 
 **Manual test script sign-off (attach date/initials):**
 - [ ] Wizard completes with valid inputs; blocks invalid inputs with clear messages
@@ -123,6 +134,14 @@ Checkbox task backlog for the approved MVP, organized by milestone.
 - [ ] Sample concert labelled as fictional data
 - [ ] Share works without `navigator.share`; copy feedback visible
 - [ ] No console errors on any page (mobile + desktop)
+
+## Manual testing feedback record (owner's pass, 2026-12-07, pre-M6-fixes)
+
+Exercised manually and working: sample concert dashboard; countdown and recommended departure; dashboard widgets and navigation; Smart Timeline; activity duration editing; Adjust Assumptions; Running Late preview; confirming a 30-minute delay (recovered by shortening optional activities while preserving the essential prayer activity); revised timeline display; budget expense management incl. paid/unpaid and overspending warnings; checklist completion/progress and custom items; copy itinerary into Notepad; budget inclusion in the shared itinerary; desktop layout; mobile viewport at 390px. Budget calculations and overspending warnings were correct in the tested scenarios.
+
+Issues found and fixed in M6: suggested checklist items could not be permanently deleted (fixed); custom items always appeared under Essentials (fixed); no way to restore the original schedule after a confirmed delay (fixed); Running Late modal showed "—" for the current departure, mislabelled shifted activities as "unchanged", and was too narrow on desktop (fixed); gate opening was not shown as an explicit fixed anchor and admission was badged as fixed (fixed).
+
+Pending re-verification after the M6 fixes: checklist deletion persistence after refresh, custom category persistence, restore-original-schedule flow, Running Late modal layout/labels, timeline gate-opening anchor, and the shared itinerary wording — all require a manual browser pass (owner) before final deploy.
 
 ## Feature Freeze — 8 Dec 2026, 09:59 AM MYT
 

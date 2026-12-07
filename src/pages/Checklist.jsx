@@ -14,7 +14,14 @@ import {
 import { usePlan } from '../context/PlanContext.jsx'
 import { Banner } from '../components/FormControls.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
-import { buildChecklist, makeCustomItem, nextCustomItemId } from '../logic/checklist.js'
+import {
+  buildChecklist,
+  makeCustomItem,
+  nextCustomItemId,
+  deleteChecklistItem,
+  updateChecklistItem,
+  CHECKLIST_CATEGORIES,
+} from '../logic/checklist.js'
 
 const CATEGORY_ORDER = [
   'Essentials',
@@ -22,6 +29,7 @@ const CATEGORY_ORDER = [
   'Fan items',
   'Transportation',
   'Final preparation',
+  'Other',
 ]
 
 /**
@@ -34,6 +42,7 @@ const CATEGORY_ORDER = [
 export default function Checklist() {
   const { plan, checklist, updatePlan } = usePlan()
   const [newItemText, setNewItemText] = useState('')
+  const [newItemCategory, setNewItemCategory] = useState('Essentials')
   const [newItemError, setNewItemError] = useState(null)
   const [editingId, setEditingId] = useState(null)
   const [confirmDelete, setConfirmDelete] = useState(null)
@@ -89,11 +98,18 @@ export default function Checklist() {
       return
     }
     setNewItemError(null)
-    setChecklist((items) => [...items, makeCustomItem(nextCustomItemId(plan), label)])
+    updatePlan((currentPlan) => ({
+      ...currentPlan,
+      checklist: [
+        ...currentPlan.checklist,
+        makeCustomItem(nextCustomItemId(currentPlan), label, false, newItemCategory),
+      ],
+    }))
     setNewItemText('')
   }
 
-  const removeItem = (id) => setChecklist((items) => items.filter((item) => item.id !== id))
+  const removeItem = (id) =>
+    updatePlan((currentPlan) => deleteChecklistItem(currentPlan, id))
 
   const resetProgress = () => {
     setConfirmReset(false)
@@ -144,9 +160,9 @@ export default function Checklist() {
                 <ChecklistItemEditor
                   key={item.id}
                   item={item}
-                  onSave={(label) => {
-                    setChecklist((list) =>
-                      list.map((i) => (i.id === item.id ? { ...i, label } : i)),
+                  onSave={(label, category) => {
+                    updatePlan((currentPlan) =>
+                      updateChecklistItem(currentPlan, item.id, { label, category }),
                     )
                     setEditingId(null)
                   }}
@@ -213,6 +229,23 @@ export default function Checklist() {
             <Plus size={18} aria-hidden="true" /> Add
           </button>
         </div>
+        <div className="checklist-add-category">
+          <label htmlFor="new-checklist-category" className="field-label">
+            Category
+          </label>
+          <select
+            id="new-checklist-category"
+            className="input"
+            value={newItemCategory}
+            onChange={(event) => setNewItemCategory(event.target.value)}
+          >
+            {CHECKLIST_CATEGORIES.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
+        </div>
         {newItemError ? (
           <p className="field-error-message" role="alert">
             <AlertTriangle size={14} aria-hidden="true" /> {newItemError}
@@ -255,6 +288,7 @@ export default function Checklist() {
 
 function ChecklistItemEditor({ item, onSave, onCancel }) {
   const [label, setLabel] = useState(item.label)
+  const [category, setCategory] = useState(item.category || 'Other')
   const [error, setError] = useState(null)
 
   const save = () => {
@@ -263,7 +297,7 @@ function ChecklistItemEditor({ item, onSave, onCancel }) {
       setError('The label cannot be empty.')
       return
     }
-    onSave(trimmed)
+    onSave(trimmed, category)
   }
 
   return (
@@ -271,20 +305,40 @@ function ChecklistItemEditor({ item, onSave, onCancel }) {
       <span className={`checkbox ${item.done ? 'checkbox-on' : ''}`} aria-hidden="true">
         {item.done ? <Check size={16} /> : null}
       </span>
-      <input
-        className="input"
-        type="text"
-        value={label}
-        aria-label={`Edit ${item.label}`}
-        onChange={(event) => {
-          setLabel(event.target.value)
-          setError(null)
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') save()
-          if (event.key === 'Escape') onCancel()
-        }}
-      />
+      <div className="checklist-edit-fields">
+        <input
+          className="input"
+          type="text"
+          value={label}
+          aria-label={`Edit ${item.label}`}
+          onChange={(event) => {
+            setLabel(event.target.value)
+            setError(null)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') save()
+            if (event.key === 'Escape') onCancel()
+          }}
+        />
+        <div className="checklist-edit-category">
+          <label htmlFor={`edit-category-${item.id}`} className="field-label">
+            Category
+          </label>
+          <select
+            id={`edit-category-${item.id}`}
+            className="input"
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
+          >
+            {CHECKLIST_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+        {error ? <p className="field-error-message">{error}</p> : null}
+      </div>
       <span className="checklist-item-actions">
         <button type="button" className="btn btn-ghost btn-icon" aria-label="Cancel editing" onClick={onCancel}>
           <X size={16} aria-hidden="true" />
@@ -293,7 +347,6 @@ function ChecklistItemEditor({ item, onSave, onCancel }) {
           <Check size={16} aria-hidden="true" />
         </button>
       </span>
-      {error ? <p className="field-error-message">{error}</p> : null}
     </li>
   )
 }

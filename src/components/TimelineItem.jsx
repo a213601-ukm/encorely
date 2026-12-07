@@ -12,18 +12,21 @@ const STAGE_ICONS = {
 const KIND_LABELS = {
   travel: 'Travel',
   arrival: 'Stage 1 · Arrival',
+  gateOpen: 'Official event time',
   queue: 'Stage 2 · Entry queue',
-  admission: 'Stage 3 · Admission',
+  admission: 'Stage 3 · Admission (estimated)',
   settle: 'Stage 4 · Settling in',
   concertStart: 'Stage 5 · Concert',
 }
 
 /**
  * TimelineItem — one chronological entry on the Smart Timeline page
- * (DESIGN_GUIDE §6.4). Fixed anchors render with a lock badge and are never
- * editable; movable ACTIVITY items expose an inline duration stepper
- * (validated against the activity's minimum duration). Essential vs
- * optional is always labelled — never colour alone.
+ * (DESIGN_GUIDE §6.4). Fixed anchors (gate opening, showtime — the
+ * organizer-provided times) render with a lock badge and are never editable;
+ * estimated stages such as admission are labelled as estimates. Movable
+ * ACTIVITY items expose an inline duration stepper (validated against the
+ * activity's minimum duration). Essential vs optional is always labelled —
+ * never colour alone.
  */
 export default function TimelineItem({ item, onDurationChange }) {
   const isActivity = item.kind === 'activity'
@@ -44,7 +47,7 @@ export default function TimelineItem({ item, onDurationChange }) {
           <div className="timeline-badges">
             {fixed ? (
               <span className="badge badge-muted">
-                <Lock size={12} aria-hidden="true" /> Fixed
+                <Lock size={12} aria-hidden="true" /> Fixed — organizer time
               </span>
             ) : null}
             {isActivity && essential ? (

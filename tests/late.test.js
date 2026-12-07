@@ -47,9 +47,11 @@ describe('recalculateLate — recoverable delay (waterfall)', () => {
     expect(merch.action).toBe('shortened')
     expect(merch.toDuration).toBe(20)
     expect(merch.reason).toMatch(/okay to shorten/)
-    // meal (preferred) untouched
+    // meal (preferred) untouched in duration; its start shifts with the
+    // delay, so it is labelled "rescheduled" — duration unchanged.
     const meal = result.adjustments.find((r) => r.itemId === 'act_meal')
-    expect(meal.action).toBe('unchanged')
+    expect(meal.action).toBe('rescheduled')
+    expect(meal.fromDuration).toBe(meal.toDuration)
     expect(result.revisedTimeline.minutes.settled).toBe(20 * 60 + 15)
   })
 
@@ -94,7 +96,9 @@ describe('recalculateLate — recoverable delay (waterfall)', () => {
   it('protects essential activities from both shortening and skipping', () => {
     const result = recalculateLate(samplePlan(), 85, NOW)
     const prayer = result.adjustments.find((r) => r.itemId === 'act_prayer')
-    expect(prayer.action).toBe('unchanged')
+    // Duration is never touched; the start time shifting is "rescheduled".
+    expect(prayer.action).toBe('rescheduled')
+    expect(prayer.fromDuration).toBe(prayer.toDuration)
     expect(prayer.toDuration).toBe(15)
     expect(prayer.reason).toMatch(/essential/i)
     const revisedPrayer = result.revisedTimeline.items.find((i) => i.id === 'act_prayer')
@@ -103,11 +107,14 @@ describe('recalculateLate — recoverable delay (waterfall)', () => {
 
   it('protects non-skippable activities from skipping (even optional ones)', () => {
     // act_outfit: optional, canShorten, canSkip: false — at-home, so it is
-    // never adjusted for recovery anyway; verify it stays unchanged and its
-    // flags are honoured in the diff.
+    // never adjusted for recovery anyway; verify its duration stays intact
+    // and its flags are honoured in the diff.
     const result = recalculateLate(samplePlan(), 85, NOW)
     const outfit = result.adjustments.find((r) => r.itemId === 'act_outfit')
-    expect(outfit.action).toBe('unchanged')
+    // At-home, start shifts with the revised departure → "rescheduled";
+    // duration must be identical (never shortened or skipped).
+    expect(['unchanged', 'rescheduled']).toContain(outfit.action)
+    expect(outfit.fromDuration).toBe(outfit.toDuration)
   })
 
   it('preserves preferred activities longer than non-preferred (multiple adjustments)', () => {
@@ -384,5 +391,121 @@ describe('recalculateLate — overnight shows (Area 1 regression)', () => {
     expect(result.revisedTimeline.minutes.start).toBe(1470)
     expect(result.feasible).toBe(true)
     expect(result.arrivalTargetMet).toBe(true)
+  })
+})
+
+describe('restore original schedule (M6 regression)', () => {
+  const NOW = new Date(Date.UTC(2026, 11, 10, 1, 0))
+
+  function confirmedPlan(delay = 30) {
+    const plan = samplePlan()
+    const revision = recalculateLate(plan, delay, NOW)
+    return applyConfirmedRevision(plan, revision)
+  }
+
+  it('confirm delay: the revised timeline and late metadata persist', () => {
+    const plan = confirmedPlan(30)
+    expect(plan.late.delayMinutes).toBe(30)
+    expect(plan.late.baselineDeparture).toBe('17:00')
+    expect(plan.late.revision).toBe(1)
+    // Re-derivation (what PlanContext does) reproduces the revised departure.
+    const rederived = recalculateLate(plan, plan.late.delayMinutes, NOW)
+    expect(rederived.revisedDeparture).toBe('17:30')
+  })
+
+  it('restore: invalidateBaseline clears the confirmed delay and returns the baseline schedule', () => {
+    const plan = confirmedPlan(30)
+    const restored = invalidateBaseline(plan)
+    expect(restored.late.delayMinutes).toBeNull()
+    expect(restored.late.baselineDeparture).toBeNull()
+    expect(restored.late.revision).toBe(0)
+    expect(restored.late.confirmedAt).toBeNull()
+    // The original departure is recomputed from the plan inputs (17:00).
+    expect(generateTimeline(restored, NOW).departureTime).toBe('17:00')
+  })
+
+  it('restore preserves original activity durations (plan inputs were never overwritten)', () => {
+    const original = samplePlan()
+    const confirmed = confirmedPlan(85) // deep waterfall: shortens + skips
+    // Confirmed revisions store metadata only — durations are intact.
+    for (const activity of original.activities) {
+      const after = confirmed.activities.find((a) => a.id === activity.id)
+      expect(after.durationMinutes).toBe(activity.durationMinutes)
+      expect(after.skipped).toBeUndefined()
+    }
+    const restored = invalidateBaseline(confirmed)
+    const timeline = generateTimeline(restored, NOW)
+    // All activities, including the ones the revision skipped, are back.
+    for (const activity of original.activities) {
+      expect(timeline.items.some((i) => i.id === activity.id)).toBe(true)
+    }
+  })
+
+  it('restore survives a storage round-trip (reload after restoring)', () => {
+    const plan = confirmedPlan(30)
+    const restored = invalidateBaseline(plan)
+    const reloaded = JSON.parse(JSON.stringify(restored))
+    expect(reloaded.late.delayMinutes).toBeNull()
+    expect(generateTimeline(reloaded, NOW).departureTime).toBe('17:00')
+  })
+
+  it('restore preserves budget and checklist changes (unrelated plan data untouched)', () => {
+    const plan = confirmedPlan(30)
+    plan.budget = { ...plan.budget, totalBudget: 999 }
+    plan.checklist = [{ id: 'chk_custom_1', label: 'Earplugs', done: true, source: 'custom', category: 'Fan items' }]
+    const restored = invalidateBaseline(plan)
+    expect(restored.budget.totalBudget).toBe(999)
+    expect(restored.checklist).toHaveLength(1)
+    expect(restored.checklist[0].done).toBe(true)
+    // Concert preferences unchanged too.
+    expect(restored.concert.startTime).toBe(plan.concert.startTime)
+    expect(restored.transport.travelMinutes).toBe(plan.transport.travelMinutes)
+  })
+
+  it('a new delay after restoring applies cleanly to the fresh baseline', () => {
+    const plan = confirmedPlan(30)
+    const restored = invalidateBaseline(plan)
+    const newRevision = recalculateLate(restored, 45, NOW)
+    expect(newRevision.revisedDeparture).toBe('17:45') // 17:00 baseline + 45
+    const reconfirmed = applyConfirmedRevision(restored, newRevision)
+    expect(reconfirmed.late.delayMinutes).toBe(45)
+    expect(recalculateLate(reconfirmed, 45, NOW).revisedDeparture).toBe('17:45')
+  })
+
+  it('no accidental double application: repeated restore is a no-op for the schedule', () => {
+    const plan = confirmedPlan(30)
+    const once = invalidateBaseline(plan)
+    const twice = invalidateBaseline(once)
+    expect(JSON.stringify(twice)).toBe(JSON.stringify(once))
+    expect(generateTimeline(twice, NOW).departureTime).toBe('17:00')
+  })
+
+  it('the delay diff labels shifted-but-untouched activities as rescheduled, not unchanged', () => {
+    const result = recalculateLate(samplePlan(), 30, NOW)
+    // Home activities shift with the revised departure: timing changed,
+    // duration unchanged → "rescheduled", never "unchanged".
+    const outfit = result.adjustments.find((r) => r.itemId === 'act_outfit')
+    expect(outfit.action).toBe('rescheduled')
+    expect(outfit.fromDuration).toBe(outfit.toDuration)
+    expect(outfit.from).not.toBe(outfit.to)
+    const charge = result.adjustments.find((r) => r.itemId === 'act_charge')
+    expect(charge.action).toBe('rescheduled')
+    // act_prayer is genuinely unchanged here: the delay is fully absorbed by
+    // the near-venue shortening, so everything after queue join keeps its slot.
+    const prayer = result.adjustments.find((r) => r.itemId === 'act_prayer')
+    expect(prayer.action).toBe('unchanged')
+    expect(prayer.from).toBe(prayer.to)
+  })
+
+  it('revised timeline includes the fixed gate-opening anchor and a non-fixed estimated admission', () => {
+    const result = recalculateLate(samplePlan(), 30, NOW)
+    const gate = result.revisedTimeline.items.find((i) => i.id === 'gateOpen')
+    expect(gate).toBeDefined()
+    expect(gate.fixed).toBe(true)
+    expect(gate.start).toBe(result.revisedTimeline.minutes.gateOpen)
+    const admission = result.revisedTimeline.items.find((i) => i.id === 'admission')
+    expect(admission.fixed).toBe(false)
+    // The hard admission ≥ gate-opening constraint still holds.
+    expect(admission.start).toBeGreaterThanOrEqual(result.revisedTimeline.minutes.gateOpen)
   })
 })

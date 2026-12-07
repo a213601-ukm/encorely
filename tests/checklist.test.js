@@ -4,6 +4,9 @@ import {
   buildChecklist,
   makeCustomItem,
   nextCustomItemId,
+  deleteChecklistItem,
+  updateChecklistItem,
+  normalizeChecklistCategory,
 } from '../src/logic/checklist.js'
 import { createSamplePlan } from '../src/logic/sampleData.js'
 
@@ -174,6 +177,133 @@ describe('buildChecklist — custom items and progress preservation', () => {
     expect(result.progress.done).toBe(0)
     expect(result.progress.total).toBe(result.items.length)
     expect(result.progress.total).toBeGreaterThan(8)
+  })
+})
+
+describe('buildChecklist — deletion persistence (M6 regression)', () => {
+  function planWithGeneratedChecklist() {
+    const plan = createSamplePlan()
+    plan.checklist = buildChecklist(plan).items
+    return plan
+  }
+
+  it('a deleted suggested item is not regenerated', () => {
+    const plan = planWithGeneratedChecklist()
+    const after = deleteChecklistItem(plan, 'chk_powerbank')
+    expect(after.checklist.some((i) => i.id === 'chk_powerbank')).toBe(false)
+    const rebuilt = buildChecklist(after)
+    expect(rebuilt.items.some((i) => i.id === 'chk_powerbank')).toBe(false)
+    expect(rebuilt.progress.total).toBe(buildChecklist(plan).progress.total - 1)
+  })
+
+  it('deleted suggestions stay deleted after a persistence round-trip (refresh)', () => {
+    const plan = planWithGeneratedChecklist()
+    const deleted = deleteChecklistItem(plan, 'chk_raincoat')
+    const reloaded = JSON.parse(JSON.stringify(deleted)) // storage round-trip
+    const rebuilt = buildChecklist(reloaded)
+    expect(rebuilt.items.some((i) => i.id === 'chk_raincoat')).toBe(false)
+  })
+
+  it('deleted suggestions are not recreated during unrelated plan updates (budget/checklist edits)', () => {
+    const plan = planWithGeneratedChecklist()
+    const deleted = deleteChecklistItem(plan, 'chk_shoes')
+    const unrelated = {
+      ...deleted,
+      budget: { ...deleted.budget, totalBudget: 800 },
+      checklist: deleted.checklist.map((i) => ({ ...i, done: true })),
+    }
+    const rebuilt = buildChecklist(unrelated)
+    expect(rebuilt.items.some((i) => i.id === 'chk_shoes')).toBe(false)
+  })
+
+  it('existing completion progress on other items remains intact after a deletion', () => {
+    const plan = planWithGeneratedChecklist()
+    plan.checklist = plan.checklist.map((i) => (i.id === 'chk_ticket' ? { ...i, done: true } : i))
+    const deleted = deleteChecklistItem(plan, 'chk_id')
+    const rebuilt = buildChecklist(deleted)
+    expect(rebuilt.items.find((i) => i.id === 'chk_ticket').done).toBe(true)
+    expect(rebuilt.progress.done).toBe(1)
+  })
+
+  it('editing a suggested item does not recreate its original version', () => {
+    const plan = planWithGeneratedChecklist()
+    const edited = updateChecklistItem(plan, 'chk_water', { label: 'My filtered bottle' })
+    const rebuilt = buildChecklist(edited)
+    const water = rebuilt.items.find((i) => i.id === 'chk_water')
+    expect(water.label).toBe('My filtered bottle')
+    expect(rebuilt.items.filter((i) => i.id === 'chk_water')).toHaveLength(1)
+  })
+
+  it('reset progress clears completion only — deleted items are not restored', () => {
+    const plan = planWithGeneratedChecklist()
+    plan.checklist = plan.checklist.map((i) => ({ ...i, done: true }))
+    const deleted = deleteChecklistItem(plan, 'chk_lightstick')
+    const reset = {
+      ...deleted,
+      checklist: deleted.checklist.map((i) => ({ ...i, done: false })),
+    }
+    const rebuilt = buildChecklist(reset)
+    expect(rebuilt.items.some((i) => i.id === 'chk_lightstick')).toBe(false)
+    expect(rebuilt.progress.done).toBe(0)
+    expect(rebuilt.progress.total).toBeGreaterThan(0)
+  })
+
+  it('a brand-new plan (no checklistMeta) still generates fresh suggestions', () => {
+    const plan = createSamplePlan() // checklistMeta is absent — v1 backwards-compat
+    const fresh = buildChecklist(plan)
+    expect(fresh.items.some((i) => i.id === 'chk_powerbank')).toBe(true)
+    expect(fresh.progress.total).toBeGreaterThan(8)
+  })
+
+  it('custom items can be deleted and do not leave a dismissed record', () => {
+    const plan = planWithGeneratedChecklist()
+    plan.checklist.push(makeCustomItem('chk_custom_1', 'Bring earplugs'))
+    const after = deleteChecklistItem(plan, 'chk_custom_1')
+    expect(after.checklist.some((i) => i.id === 'chk_custom_1')).toBe(false)
+    expect(after.checklistMeta).toBeUndefined()
+  })
+
+  it('deleteChecklistItem and updateChecklistItem are pure (input plan not mutated)', () => {
+    const plan = planWithGeneratedChecklist()
+    const snapshot = JSON.stringify(plan)
+    deleteChecklistItem(plan, 'chk_shoes')
+    updateChecklistItem(plan, 'chk_water', { label: 'x', category: 'Fan items' })
+    expect(JSON.stringify(plan)).toBe(snapshot)
+  })
+})
+
+describe('custom item categories (M6 regression)', () => {
+  it('makeCustomItem accepts and stores a selected category', () => {
+    const item = makeCustomItem('chk_custom_1', 'Fan banner', false, 'Fan items')
+    expect(item.category).toBe('Fan items')
+  })
+
+  it('invalid categories normalize to Other', () => {
+    expect(makeCustomItem('chk_custom_1', 'X', false, 'Nonsense').category).toBe('Other')
+    expect(normalizeChecklistCategory(undefined)).toBe('Other')
+    expect(normalizeChecklistCategory('Transportation')).toBe('Transportation')
+  })
+
+  it('a custom item keeps its category after a storage round-trip and regeneration', () => {
+    const plan = createSamplePlan()
+    plan.checklist = [makeCustomItem('chk_custom_1', 'Fan banner', false, 'Fan items')]
+    const reloaded = JSON.parse(JSON.stringify(plan))
+    const rebuilt = buildChecklist(reloaded)
+    const item = rebuilt.items.find((i) => i.id === 'chk_custom_1')
+    expect(item.category).toBe('Fan items')
+    expect(item.source).toBe('custom')
+  })
+
+  it('updateChecklistItem moves an item to a new category', () => {
+    const plan = createSamplePlan()
+    plan.checklist = [makeCustomItem('chk_custom_1', 'Fan banner', false, 'Essentials')]
+    const edited = updateChecklistItem(plan, 'chk_custom_1', { category: 'Transportation' })
+    expect(edited.checklist.find((i) => i.id === 'chk_custom_1').category).toBe('Transportation')
+  })
+
+  it('the ticket suggestion reminds users to verify original digital tickets / dynamic QR codes', () => {
+    const ticket = generateChecklistSuggestions(createSamplePlan()).find((i) => i.id === 'chk_ticket')
+    expect(/original|dynamic QR|screenshot may not/i.test(`${ticket.label} ${ticket.reason}`)).toBe(true)
   })
 })
 

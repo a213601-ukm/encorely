@@ -167,17 +167,21 @@ function buildShareText(plan, timeline, budgetSummary, late, includeBudget) {
   }
   lines.push('')
 
-  lines.push('🚗 Recommended departure')
-  lines.push(`Leave by ${timeline?.departureTime ?? '—'}${late ? ` (revised after a ${late.delayMinutes}-minute delay)` : ''}`)
+  lines.push('🚗 Departure')
+  lines.push(
+    late
+      ? `Leave by ${timeline?.departureTime ?? '—'} (revised — confirmed delay of ${late.delayMinutes} minutes; original departure was ${late.baselineDeparture ?? '—'})`
+      : `Leave by ${timeline?.departureTime ?? '—'} (recommended departure)`,
+  )
   lines.push('')
 
   lines.push('🗓️ Concert-day itinerary')
   for (const item of timeline?.items ?? []) {
     const time = formatItemTime(item.start)
-    const suffix =
-      item.kind === 'activity' && item.duration > 0 ? ` (${item.duration} min)` : ''
+    const duration = item.duration > 0 ? ` (${item.duration} min)` : ''
+    const stage = item.kind !== 'activity' ? STAGE_TAG[item.kind] : ''
     const skipped = item.skipped ? ' [skipped — running late]' : ''
-    lines.push(`  ${time}  ${item.label}${suffix}${skipped}`)
+    lines.push(`  ${time}  ${stage}${item.label}${duration}${skipped}`)
   }
   lines.push('')
 
@@ -197,9 +201,15 @@ function buildShareText(plan, timeline, budgetSummary, late, includeBudget) {
     lines.push('')
   }
 
-  lines.push('Encorely provides estimates only — no guarantee of arrival, entry, or admission. Verify official organizer restrictions.')
+  lines.push('Encorely provides estimates only — no guarantee of arrival, entry, or admission. Admission times are estimates; verify official organizer restrictions (bag, camera, and ticket/QR policies).')
 
   return lines.join('\n')
+}
+
+const STAGE_TAG = {
+  gateOpen: '[Gates open — official] ',
+  admission: '[Admission — estimated] ',
+  concertStart: '[Showtime — official] ',
 }
 
 function formatItemTime(minutes) {

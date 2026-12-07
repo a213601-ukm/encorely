@@ -14,6 +14,7 @@ import {
   Wallet,
   ArrowRight,
   Zap,
+  RotateCcw,
 } from 'lucide-react'
 import { usePlan } from '../context/PlanContext.jsx'
 import TicketCard, { SampleBadge } from '../components/TicketCard.jsx'
@@ -56,8 +57,10 @@ export default function Dashboard() {
     startEditing,
     resetPlan,
     applyLateRevision,
+    clearLateRevision,
   } = usePlan()
   const [confirmReset, setConfirmReset] = useState(false)
+  const [confirmRestore, setConfirmRestore] = useState(false)
   const [delayOpen, setDelayOpen] = useState(false)
 
   const concertStartMinutes = timeline?.minutes?.start
@@ -105,6 +108,9 @@ export default function Dashboard() {
   }
 
   const onDelayConfirm = (revision) => applyLateRevision(revision)
+
+  // Baseline (pre-delay) departure for the original-vs-revised comparison.
+  const baselineDeparture = late?.baselineDeparture ?? null
 
   return (
     <section className="dashboard" aria-labelledby="dashboard-title">
@@ -254,6 +260,39 @@ export default function Dashboard() {
         every change explained.
       </p>
 
+      {late ? (
+        <section className="card restore-card" aria-label="Confirmed delay">
+          <p className="text-meta">
+            <Timer size={12} aria-hidden="true" /> Confirmed delay applied
+          </p>
+          <p className="text-secondary restore-summary">
+            Your schedule is running <strong>{late.delayMinutes} minutes late</strong> in total. Your
+            recommended departure moved
+            {baselineDeparture ? (
+              <>
+                {' '}
+                from the original <span className="text-numerics">{baselineDeparture}</span> to the
+                revised{' '}
+                <span className="text-numerics">{timeline?.departureTime ?? '—'}</span>
+              </>
+            ) : (
+              <>
+                {' '}
+                to <span className="text-numerics">{timeline?.departureTime ?? '—'}</span>
+              </>
+            )}
+            . Additional delays you report are added on top of this total.
+          </p>
+          <button
+            type="button"
+            className="btn btn-secondary restore-btn"
+            onClick={() => setConfirmRestore(true)}
+          >
+            <RotateCcw size={18} aria-hidden="true" /> Restore original schedule
+          </button>
+        </section>
+      ) : null}
+
       {structural.length > 0 ? (
         <Banner tone="danger" icon={AlertTriangle} title="Schedule may not work as entered">
           <ul>
@@ -309,6 +348,25 @@ export default function Dashboard() {
         <p>
           This permanently removes your saved plan ({plan.concert.concertName}) from this device.
           This cannot be undone — you would need to fill the wizard again.
+        </p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={confirmRestore}
+        title="Restore your original schedule?"
+        confirmLabel="Yes, restore original schedule"
+        cancelLabel="Keep the revised schedule"
+        onConfirm={() => {
+          setConfirmRestore(false)
+          clearLateRevision()
+        }}
+        onCancel={() => setConfirmRestore(false)}
+      >
+        <p>
+          This removes your confirmed {late?.delayMinutes}-minute delay and rebuilds the plan from
+          your original concert details — original activity durations and the original recommended
+          departure return. Your budget, checklist (including custom items and progress), and
+          concert preferences are all kept.
         </p>
       </ConfirmDialog>
     </section>

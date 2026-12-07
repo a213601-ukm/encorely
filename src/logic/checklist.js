@@ -14,6 +14,20 @@
 const ORGANIZER_REMINDER =
   'Check the official organizer restrictions before you leave — bag policies, camera policies, and prohibited items (including power banks and outside food) vary by venue.'
 
+export const CHECKLIST_CATEGORIES = [
+  'Essentials',
+  'Clothing and comfort',
+  'Fan items',
+  'Transportation',
+  'Final preparation',
+  'Other',
+]
+
+/** Normalize a category value to a supported label ('Other' fallback). */
+export function normalizeChecklistCategory(category) {
+  return CHECKLIST_CATEGORIES.includes(category) ? category : 'Other'
+}
+
 /**
  * Generate checklist suggestions for a plan.
  *
@@ -42,16 +56,25 @@ export function generateChecklistSuggestions(plan) {
  * checklist, PRESERVING custom items, completion progress, and edits on
  * regenerated suggested items.
  *
+ * Deletion persistence: suggestion ids listed in plan.checklistMeta.dismissed
+ * (an optional, backwards-compatible v1 field) are NEVER regenerated — a
+ * deleted suggestion stays deleted across refreshes and unrelated plan
+ * updates. Reset progress only clears `done`; dismissed ids are untouched.
+ *
  * @param {object} plan
  * @returns {{items: Array<{id, label, done, source, category}>, reminder: string, progress: {done: number, total: number}}}
  */
 export function buildChecklist(plan) {
   const suggestions = generateChecklistSuggestions(plan)
   const existing = Array.isArray(plan.checklist) ? plan.checklist : []
+  const dismissed = new Set(
+    Array.isArray(plan.checklistMeta?.dismissed) ? plan.checklistMeta.dismissed : []
+  )
   const existingById = new Map(existing.map((item) => [item.id, item]))
 
   const items = []
   for (const suggestion of suggestions) {
+    if (dismissed.has(suggestion.id)) continue
     const prior = existingById.get(suggestion.id)
     items.push({
       id: suggestion.id,
@@ -87,10 +110,62 @@ export function buildChecklist(plan) {
 
 /**
  * Create a new custom checklist item (id must be unique; caller supplies it
- * or uses the nextCustomItemId helper).
+ * or uses the nextCustomItemId helper). The category must be one of
+ * CHECKLIST_CATEGORIES; invalid values fall back to 'Other'.
  */
 export function makeCustomItem(id, label, done = false, category = 'Essentials') {
-  return { id, label, done, source: 'custom', category }
+  return { id, label, done, source: 'custom', category: normalizeChecklistCategory(category) }
+}
+
+/**
+ * Remove a checklist item from a plan, permanently. Custom items vanish with
+ * their entry; SUGGESTED items are remembered in checklistMeta.dismissed so
+ * regeneration never recreates them. Completion progress on all other items
+ * is untouched. Returns a NEW plan (pure).
+ *
+ * @param {object} plan
+ * @param {string} itemId - id of the checklist item to delete
+ * @returns {object} new plan
+ */
+export function deleteChecklistItem(plan, itemId) {
+  const checklist = (Array.isArray(plan.checklist) ? plan.checklist : []).filter(
+    (item) => item.id !== itemId
+  )
+  const wasSuggested = (plan.checklist || []).some(
+    (item) => item.id === itemId && item.source !== 'custom'
+  )
+  if (!wasSuggested) return { ...plan, checklist }
+  const dismissed = new Set(
+    Array.isArray(plan.checklistMeta?.dismissed) ? plan.checklistMeta.dismissed : []
+  )
+  dismissed.add(itemId)
+  return {
+    ...plan,
+    checklist,
+    checklistMeta: { ...(plan.checklistMeta || {}), dismissed: [...dismissed] },
+  }
+}
+
+/**
+ * Update a checklist item's label and/or category (editing). Returns a NEW
+ * plan; the dismissed list is never touched, so editing a suggested item
+ * cannot recreate its original version anywhere.
+ *
+ * @param {object} plan
+ * @param {string} itemId
+ * @param {{label?: string, category?: string}} patch
+ * @returns {object} new plan
+ */
+export function updateChecklistItem(plan, itemId, patch) {
+  const checklist = (Array.isArray(plan.checklist) ? plan.checklist : []).map((item) => {
+    if (item.id !== itemId) return item
+    return {
+      ...item,
+      ...(typeof patch.label === 'string' && patch.label.trim() !== '' ? { label: patch.label } : {}),
+      ...(patch.category !== undefined ? { category: normalizeChecklistCategory(patch.category) } : {}),
+    }
+  })
+  return { ...plan, checklist }
 }
 
 /**
@@ -123,9 +198,9 @@ function essentials() {
   return [
     {
       id: 'chk_ticket',
-      label: 'Ticket (physical copy or e-ticket screenshot)',
+      label: 'Ticket — original e-ticket in the official app, or printed copy',
       category: CATEGORY_LABELS.essentials,
-      reason: 'You need your ticket to enter the venue.',
+      reason: 'You need your ticket to enter. Verify whether the organizer requires the original digital ticket or a dynamic QR code — a screenshot may not be accepted.',
     },
     {
       id: 'chk_id',

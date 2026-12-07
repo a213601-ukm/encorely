@@ -89,57 +89,31 @@ export default function Landing() {
         </div>
       </section>
 
-      <section style={{ padding: 'var(--space-7) var(--space-5)' }} aria-labelledby="features-heading">
-        <h2 id="features-heading" className="text-h2" style={{ marginBottom: 'var(--space-5)' }}>
+      <section className="landing-section" aria-labelledby="features-heading">
+        <h2 id="features-heading" className="text-h2">
           What Encorely does
         </h2>
-        <div className="card-grid">
+        <div className="card-grid landing-features">
           {features.map(({ icon: Icon, title, desc, accent }) => (
-            <article key={title} className="card card-hover" style={{ padding: 'var(--space-5)' }}>
-              <span
-                aria-hidden="true"
-                style={{
-                  display: 'inline-flex',
-                  padding: 'var(--space-3)',
-                  borderRadius: 'var(--radius-md)',
-                  background: accent ? 'rgba(236, 72, 153, 0.15)' : 'var(--active)',
-                  color: accent ? 'var(--accent)' : 'var(--primary)',
-                  marginBottom: 'var(--space-4)',
-                }}
-              >
+            <article key={title} className={`card card-hover landing-feature ${accent ? 'landing-feature-accent' : ''}`}>
+              <span className={accent ? 'landing-feature-icon landing-feature-icon-accent' : 'landing-feature-icon'} aria-hidden="true">
                 <Icon size={24} />
               </span>
-              <h3 className="text-h3" style={{ marginBottom: 'var(--space-2)' }}>
-                {title}
-              </h3>
+              <h3 className="text-h3">{title}</h3>
               <p className="text-secondary">{desc}</p>
             </article>
           ))}
         </div>
       </section>
 
-      <section style={{ padding: '0 var(--space-5) var(--space-7)' }} aria-labelledby="how-heading">
-        <h2 id="how-heading" className="text-h2" style={{ marginBottom: 'var(--space-5)' }}>
+      <section className="landing-section" aria-labelledby="how-heading">
+        <h2 id="how-heading" className="text-h2">
           How it works
         </h2>
-        <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--space-4)' }}>
+        <ol className="landing-steps">
           {steps.map(({ n, title, desc }) => (
-            <li key={n} className="card" style={{ padding: 'var(--space-4)', display: 'flex', gap: 'var(--space-4)', alignItems: 'center' }}>
-              <span
-                aria-hidden="true"
-                className="text-numerics"
-                style={{
-                  flexShrink: 0,
-                  width: 40,
-                  height: 40,
-                  display: 'grid',
-                  placeItems: 'center',
-                  borderRadius: 'var(--radius-full)',
-                  background: 'var(--gradient-cta)',
-                  color: 'var(--bg-midnight)',
-                  fontWeight: 700,
-                }}
-              >
+            <li key={n} className="card landing-step">
+              <span className="landing-step-number text-numerics" aria-hidden="true">
                 {n}
               </span>
               <div>
@@ -151,14 +125,8 @@ export default function Landing() {
         </ol>
       </section>
 
-      <footer
-        style={{
-          padding: 'var(--space-6) var(--space-5)',
-          borderTop: '1px solid var(--border-subtle)',
-          background: 'var(--surface-muted)',
-        }}
-      >
-        <p className="text-secondary" style={{ marginBottom: 'var(--space-3)' }}>
+      <footer className="landing-footer">
+        <p className="text-secondary landing-footer-disclaimer">
           Encorely provides estimates only and does not guarantee arrival, entry, or admission.
           Always verify official organizer restrictions.
         </p>
@@ -166,7 +134,7 @@ export default function Landing() {
           Built with React, Vite, react-router-dom, lucide-react &amp; Vitest · Outfit &amp; Inter
           fonts (SIL OFL)
         </p>
-        <p className="text-meta" style={{ marginTop: 'var(--space-2)' }}>
+        <p className="text-meta landing-footer-note">
           Sample concert data is fictional — created for this demo, not a real event.
         </p>
       </footer>

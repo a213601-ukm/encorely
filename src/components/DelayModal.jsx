@@ -12,8 +12,16 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { recalculateLate } from '../logic/late.js'
+import { generateTimeline } from '../logic/schedule.js'
 
 const QUICK_ADDS = [15, 30, 60]
+
+const ACTION_BADGES = {
+  skipped: { label: 'Skipped', className: 'badge-danger' },
+  shortened: { label: 'Shortened', className: 'badge-warning' },
+  rescheduled: { label: 'Rescheduled', className: 'badge-lavender' },
+  unchanged: { label: 'Unchanged', className: 'badge-muted' },
+}
 
 /**
  * DelayModal — the "I'm Running Late" flow (PROJECT_SPEC §2.4, §8;
@@ -36,6 +44,25 @@ export default function DelayModal({ open, onClose, plan, onConfirm }) {
   // Preview is computed from the CURRENT plan only — the saved plan is
   // never modified until the user confirms (spec §8.1 rule 9).
   const confirmedDelay = plan?.late?.delayMinutes ?? null
+
+  // Current effective departure BEFORE this preview: the revised departure
+  // when a revision is already confirmed, otherwise the baseline departure.
+  // Derived from the plan itself so it is available on first paint.
+  const currentDeparture = useMemo(() => {
+    if (!plan) return null
+    if (confirmedDelay != null) {
+      try {
+        return recalculateLate(plan, confirmedDelay).revisedDeparture
+      } catch {
+        return null
+      }
+    }
+    try {
+      return generateTimeline(plan).departureTime
+    } catch {
+      return null
+    }
+  }, [plan, confirmedDelay])
 
   const totalDelay = useMemo(() => {
     const raw = Number(minutesText)
@@ -119,7 +146,6 @@ export default function DelayModal({ open, onClose, plan, onConfirm }) {
   const infeasible = preview !== null && !preview.feasible
   const entered = preview !== null
   const additional = confirmedDelay != null
-  const currentDeparture = preview?.originalTimeline?.departureTime
 
   return createPortal(
     <div
@@ -144,16 +170,17 @@ export default function DelayModal({ open, onClose, plan, onConfirm }) {
             </h2>
             <p className="text-secondary">
               {additional
-                ? `A ${confirmedDelay}-minute delay is already applied. Enter your ADDITIONAL delay below.`
+                ? `A ${confirmedDelay}-minute delay is already applied (current departure ${currentDeparture ?? '—'}). Enter your ADDITIONAL delay below.`
                 : `Current recommended departure: ${currentDeparture ?? '—'}`}
             </p>
           </div>
         </header>
 
         <p className="text-secondary delay-disclaimer">
-          <Info size={14} aria-hidden="true" /> This is a planning simulation using your own
-          estimates — it does not track your location or live traffic. Never rush or travel
-          unsafely; essential activities and entry steps are always protected.
+          <Info size={14} aria-hidden="true" /> This is a planning simulation: you type your own
+          delay estimate and Encorely re-plans from it — it does not track your location or live
+          traffic. Never rush or travel unsafely; essential activities and entry steps are always
+          protected.
         </p>
 
         {!entered ? (
@@ -233,8 +260,12 @@ export default function DelayModal({ open, onClose, plan, onConfirm }) {
                 {preview.delayMinutes === 0
                   ? 'Zero delay — the original plan, unchanged.'
                   : `Total delay: ${preview.delayMinutes} minutes${
-                      additional ? ` (${confirmedDelay} confirmed + ${preview.delayMinutes - confirmedDelay} new)` : ''
+                      additional ? ` (${confirmedDelay} confirmed + ${preview.delayMinutes - confirmedDelay} additional)` : ''
                     }`}
+              </p>
+              <p className="text-secondary text-numerics">
+                Original departure: {preview.baselineDeparture} → Revised:{' '}
+                {preview.revisedDeparture}
               </p>
             </div>
 
@@ -284,34 +315,23 @@ export default function DelayModal({ open, onClose, plan, onConfirm }) {
             <section aria-label="Activity changes" className="delay-changes">
               <p className="field-label">What changes</p>
               <ul className="delay-diff-list">
-                {preview.adjustments.map((row) => (
-                  <li key={row.itemId} className={`delay-diff-row ${row.action}`}>
-                    <div className="delay-diff-head">
-                      <span className="delay-diff-name">{row.name}</span>
-                      <span
-                        className={`badge ${
-                          row.action === 'skipped'
-                            ? 'badge-danger'
-                            : row.action === 'shortened'
-                              ? 'badge-warning'
-                              : 'badge-muted'
-                        }`}
-                      >
+                {preview.adjustments.map((row) => {
+                  const badge = ACTION_BADGES[row.action] ?? ACTION_BADGES.unchanged
+                  return (
+                    <li key={row.itemId} className={`delay-diff-row ${row.action}`}>
+                      <div className="delay-diff-head">
+                        <span className="delay-diff-name">{row.name}</span>
+                        <span className={`badge ${badge.className}`}>{badge.label}</span>
+                      </div>
+                      <p className="delay-diff-times text-numerics">
                         {row.action === 'skipped'
-                          ? 'Skipped'
-                          : row.action === 'shortened'
-                            ? 'Shortened'
-                            : 'Unchanged'}
-                      </span>
-                    </div>
-                    <p className="delay-diff-times text-numerics">
-                      {row.action === 'skipped'
-                        ? `was ${row.from} · ${row.fromDuration} min`
-                        : `${row.from} → ${row.to}${row.fromDuration !== row.toDuration ? ` · ${row.fromDuration} → ${row.toDuration} min` : ''}`}
-                    </p>
-                    <p className="delay-diff-reason">{row.reason}</p>
-                  </li>
-                ))}
+                          ? `was ${row.from} · ${row.fromDuration} min`
+                          : `${row.from} → ${row.to}${row.fromDuration !== row.toDuration ? ` · ${row.fromDuration} → ${row.toDuration} min` : ` · ${row.toDuration} min`}`}
+                      </p>
+                      <p className="delay-diff-reason">{row.reason}</p>
+                    </li>
+                  )
+                })}
               </ul>
               <details className="delay-details">
                 <summary>
@@ -319,7 +339,7 @@ export default function DelayModal({ open, onClose, plan, onConfirm }) {
                 </summary>
                 <ul className="delay-stages text-numerics">
                   <li>Join queue: {preview.revisedTimeline.queueJoinTime}</li>
-                  <li>Admission: {preview.revisedTimeline.admissionTime}</li>
+                  <li>Admission (estimate): {preview.revisedTimeline.admissionTime}</li>
                   <li>Settled inside: {preview.revisedTimeline.settledTime}</li>
                   <li>Concert start: {preview.revisedTimeline.concertStartTime} (fixed)</li>
                 </ul>
@@ -327,9 +347,18 @@ export default function DelayModal({ open, onClose, plan, onConfirm }) {
             </section>
 
             <div className="delay-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => { reset(); }}>
-                Back
-              </button>
+              <div className="delay-actions-left">
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => onClose()}
+                >
+                  Cancel
+                </button>
+                <button type="button" className="btn btn-secondary" onClick={() => { reset(); }}>
+                  Back
+                </button>
+              </div>
               <button
                 type="button"
                 className={`btn ${infeasible ? 'btn-danger' : 'btn-primary'}`}
@@ -346,7 +375,8 @@ export default function DelayModal({ open, onClose, plan, onConfirm }) {
               </p>
             ) : (
               <p className="field-helper">
-                Nothing changes until you confirm. Back returns to the delay input.
+                Nothing changes until you confirm. Back returns to the delay input; Cancel closes
+                without saving.
               </p>
             )}
           </div>

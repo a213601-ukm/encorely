@@ -297,6 +297,15 @@ export function generateTimeline(plan, now = new Date()) {
   }
 
   items.push({
+    kind: 'gateOpen',
+    id: 'gateOpen',
+    label: 'Gates open (organizer time)',
+    start: gateOpenMinutes,
+    duration: 0,
+    fixed: true,
+    stage: 'gate',
+  })
+  items.push({
     kind: 'queue',
     id: 'queue',
     label: 'Join entry queue',
@@ -308,10 +317,10 @@ export function generateTimeline(plan, now = new Date()) {
   items.push({
     kind: 'admission',
     id: 'admission',
-    label: 'Admission (entry into venue)',
+    label: 'Estimated admission (entry into venue)',
     start: admission,
     duration: 0,
-    fixed: true,
+    fixed: false,
     stage: 'admission',
   })
   // Settling buffer: admission → settled inside (counted once).

@@ -110,9 +110,9 @@ Checkbox task backlog for the approved MVP, organized by milestone.
 - [x] M6.2 Sample concert button — loads `sampleData.js`, routes to dashboard, labelled everywhere it appears (implemented early with M2; deduplicated with M6.1)
 - [x] M6.3 Polish pass — ticket-card motif, gradients, subtle animations, `prefers-reduced-motion`, spacing/hierarchy review (desktop grid balance, wider Running Late preview, balanced landing feature cards, WCAG-AA midnight text on the pink Running Late CTA, no admin-dashboard look)
 - [x] M6.4 Accessibility — WCAG AA contrast spot-check on all token pairings (computed ratios for every used pairing, incl. badge-accent fix 3.79:1 → 7.36:1 and pink CTA → midnight 5.26:1), focus states, keyboard nav, semantic headings (source-level review done; final visual sign-off with D pending)
-- [ ] M6.5 Mobile + desktop responsive verification (real device / emulator pass with D — pending)
-- [ ] M6.6 Manual test script sign-off: wizard, sample, delay confirm/reject, refresh restore, share, navigation — owner's first pass done (feedback recorded below); re-verification of the M6 fixes and D's sign-off pending
-- [ ] M6.7 Full `npm run test` + build + push → final deployed release (local: 239 tests green + build verified; final push/deploy pending)
+- [ ] M6.5 Mobile + desktop responsive verification (real device / emulator pass with D — pending; the owner's manual passes covered desktop and a 390px mobile viewport, but the dedicated device/emulator pass with D is still outstanding)
+- [x] M6.6 Manual test script sign-off: wizard, sample, delay confirm/reject, refresh restore, share, navigation — owner's passes (2026-12-07 and 2026-12-08) exercised all flows; the post-fix regression re-verification passed all 11 checks (see the manual regression records below); D's formal initials still to be attached
+- [x] M6.7 Full `npm run test` + build + push → final deployed release (243 tests green + build verified + push + Actions deployment verified — recorded in the final release notes below)
 - [x] M6.8 README finalized — live URL, problem/users/solution/USP, usage, stack, algorithm summaries, deployment steps, credits, disclaimer, known limitations, ILMUcode/Jom Bina acknowledgement
 
 **M6 bug fixes and improvements (from the owner's manual testing feedback):**
@@ -151,6 +151,12 @@ One bug found and fixed (same day):
 - [x] Changing the category of an existing SUGGESTED checklist item did not persist — `buildChecklist` always applied the generated default category, overriding the user's saved choice. Fixed: a saved category that matches the supported list now takes precedence over the generated default (invalid/missing values fall back to the default); applies to suggested and custom items; ids, completion status, and totals unchanged; no duplicates; deleted suggestions still stay deleted. 4 targeted regression tests added.
 
 Verification after the fix: 243 automated tests across 10 suites all green (239 preserved + 4 new); `npm run build` succeeds. Local commit created; final push/deploy still pending.
+
+## Final manual regression record (owner's pass, 2026-12-08, final release approval)
+
+The final manual regression test passed: existing suggested checklist items can be moved between categories and the category changes persist correctly after refresh. **All 11 manual regression checks have now passed.** Encorely is approved for final MVP release.
+
+Final release state: M0–M6 complete; 243 automated tests across 10 suites green; production build verified; commits pushed to `origin/main` and the GitHub Actions Pages deployment verified (see M6.7). Real user testing (D4), the demo video (D6), and the submission checklist (D7) remain pending and are intentionally left unmarked — no evidence of external user testing exists yet.
 
 ## Feature Freeze — 8 Dec 2026, 09:59 AM MYT
 

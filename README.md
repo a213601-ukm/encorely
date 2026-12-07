@@ -101,7 +101,7 @@ Official GitHub Actions Pages deployment only (single method):
 - Admission times are estimates derived from the queue assumption, not official organizer times; only gate opening and showtime are treated as fixed.
 - A single saved concert plan (multiple saved concerts is a deferred stretch feature).
 - Itinerary download, calendar export, and setlist preparation are deferred post-MVP features (see PROJECT_SPEC §14).
-- Real user testing with external testers and the final post-fix deployment verification are still pending (see TASKS.md).
+- Real user testing with external testers is still pending (see TASKS.md) — the manual regression checks by the project owner all passed.
 
 ## Third-party credits
 

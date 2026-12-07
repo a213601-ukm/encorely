@@ -39,6 +39,8 @@ npm run preview  # serve the production build locally → http://localhost:4173/
 npm run test     # Vitest, single run, exits — CI-suitable
 ```
 
+The test suite covers the pure logic in `src/logic/`: the time engine (midnight rollover in both directions, Malaysia fixed-offset math), the backward-scheduling timeline generator (five-stage entry pipeline, gate-opening constraints, all four arrival targets), the Running Late recalculation (adjustment waterfall, delay idempotency, infeasible detection), budget arithmetic (integer-sen precision, paid/unpaid split, overspend), plan validation, and storage persistence (corrupt/missing/versioned-data fallbacks) through an injectable storage adapter.
+
 ## Deployment (GitHub Pages)
 
 **Live site:** https://a213601-ukm.github.io/encorely/
@@ -63,4 +65,10 @@ The Encorely logo, wordmark, and ticket-inspired favicon in `public/` are origin
 
 - ✅ Project scaffold, routing shell (7 routes), approved design tokens, responsive nav structure, landing page, CI deploy workflow, foundation smoke tests
 - ✅ GitHub repository (public, `a213601-ukm/encorely`), Pages configured with GitHub Actions source, first push, and verified live deployment
-- 🚧 Onboarding wizard, dashboard, timeline, budget, checklist, share, and the I'm Running Late flow are **not yet implemented** — their routes show an explicit "under development" placeholder, and no fake data or calculations are displayed
+
+**Milestone M1 — Pure Logic & Full Test Suite: complete.**
+
+- ✅ All business logic lives in pure, React-free functions under `src/logic/`: `time.js` (HH:MM ↔ minute conversion, midnight rollover both directions, Malaysia UTC+8 math), `validation.js` (full plan-schema validation with field-level messages), `schedule.js` (backward-scheduling timeline generator with the five-stage entry pipeline), `late.js` (the I'm Running Late recalculation engine with delay idempotency), `budget.js` (integer-sen money arithmetic), `checklist.js` (personalized suggestions), `sampleData.js` (the fictional "Aurora Nights World Tour" demo plan), and `persistence.js` (versioned storage utilities behind an injectable adapter)
+- ✅ 179 automated tests across 8 suites (7 logic suites + the M0 foundation suite), all green; production build verified
+
+**Not yet implemented (upcoming milestones):** the onboarding wizard, dashboard, timeline/budget/checklist/share pages, and the Running Late UI — their routes still show an explicit "under development" placeholder. The logic layer is complete and tested, but no screen consumes it yet.

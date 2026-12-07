@@ -1,0 +1,24 @@
+{
+  "name": "encorely",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Plan the night. Feel the music. — A personalized concert-day planning companion for Malaysian concertgoers.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "lucide-react": "^0.469.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.28.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.0.5",
+    "vitest": "^2.1.8"
+  }
+}

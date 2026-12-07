@@ -1,0 +1,266 @@
+/* Encorely global styles — DESIGN_GUIDE.md §3, §5, §9, §10 */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg-midnight);
+  color: var(--text-light);
+  font: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-family: var(--font-display-family);
+}
+
+p {
+  margin: 0;
+  max-width: 65ch;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+a {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+  color: var(--text-light);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+::selection {
+  background: rgba(167, 139, 250, 0.4);
+}
+
+/* ---- Typography helpers ---- */
+
+.text-display {
+  font: 800 var(--font-display);
+}
+
+.text-h1 {
+  font: 700 var(--font-h1);
+}
+
+.text-h2 {
+  font: 700 var(--font-h2);
+}
+
+.text-h3 {
+  font: 600 var(--font-h3);
+}
+
+.text-meta {
+  font: var(--font-meta);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.text-secondary {
+  color: var(--text-secondary);
+}
+
+.text-numerics {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Layout shell ---- */
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--max-width-reading);
+  margin: 0 auto;
+  padding: var(--space-5);
+  padding-bottom: calc(var(--nav-height) + var(--space-6));
+}
+
+/* ---- Buttons (DESIGN_GUIDE §5.1) ---- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-md);
+  font: var(--font-body-strong);
+  transition:
+    filter 120ms ease-out,
+    transform 120ms ease-out,
+    background-color 150ms,
+    border-color 150ms;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.btn-primary {
+  background: var(--gradient-cta);
+  /* Verified 6.82:1 (lavender end), ~6.25:1 (mid), 5.26:1 (pink end) — AA */
+  color: var(--bg-midnight);
+  font-weight: 600;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active {
+  transform: scale(0.98);
+}
+
+.btn-secondary {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--primary);
+}
+
+.btn-secondary:hover {
+  background: var(--hover);
+}
+
+.btn-ghost {
+  color: var(--text-secondary);
+}
+
+.btn-ghost:hover {
+  background: var(--hover);
+}
+
+.btn-danger {
+  background: transparent;
+  border: 1px solid var(--danger);
+  color: var(--danger);
+}
+
+.btn-danger:hover {
+  background: var(--danger-surface);
+}
+
+/* ---- Cards ---- */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.card-hover:hover {
+  border-color: var(--border-strong);
+  background-color: var(--hover);
+}
+
+/* ---- Badge / banner (DESIGN_GUIDE §5.5) ---- */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-full);
+  font: var(--font-meta);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.badge-lavender {
+  background: var(--active);
+  color: var(--primary);
+}
+
+.badge-warning {
+  background: var(--warning-surface);
+  color: var(--warning);
+}
+
+.badge-danger {
+  background: var(--danger-surface);
+  color: var(--danger);
+}
+
+.badge-success {
+  background: var(--success-surface);
+  color: var(--success);
+}
+
+.badge-accent {
+  background: rgba(236, 72, 153, 0.15);
+  color: var(--accent);
+}
+
+/* ---- Brand wordmark ---- */
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: 700 1.25rem var(--font-display-family);
+  color: var(--text-light);
+  text-decoration: none;
+}
+
+.brand:hover {
+  text-decoration: none;
+}
+
+.brand-grad {
+  background: var(--gradient-cta);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}

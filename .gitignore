@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Project-internal tooling
+.ilmu/
+
+# Environment variables & secrets
+.env
+.env.*
+
+# Test coverage
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+logs/
+
+# OS temporary files
+Thumbs.db
+.DS_Store
+Desktop.ini
+*.tmp
+*.temp
+
+# Editor-specific files
+.idea/
+.vscode/
+*.swp
+*.swo

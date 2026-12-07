@@ -1,0 +1,76 @@
+/* Encorely design tokens — single source of truth (DESIGN_GUIDE.md §3–§4).
+   All component styles consume these; no hard-coded colours outside tokens.css. */
+
+:root {
+  /* Core palette (approved spec §10) */
+  --bg-midnight: #15111f;
+  --bg-card: #271b38;
+  --primary: #a78bfa;
+  --accent: #ec4899;
+  --text-light: #f5f3ff;
+
+  /* Extended palette — contrast verified 2026-12-07 (actual, not documented): */
+  /* #15111F on --gradient-cta lavender end 6.82:1, mid ~6.25:1, on solid pink 5.26:1 */
+  /* #F5F3FF on midnight 16.92:1 · on card 14.73:1 */
+  /* --text-secondary 10.85/9.44:1 · --text-muted 6.18/5.38:1 · --primary 6.82/5.94:1 */
+  --text-secondary: #c9c2e0;
+  --text-muted: #9a8fb8;
+  --border-subtle: rgba(167, 139, 250, 0.16);
+  --border-strong: rgba(167, 139, 250, 0.38);
+  --surface-muted: #1e1629;
+  --surface-raised: #332345;
+  --success: #4ade80;
+  --success-surface: rgba(74, 222, 128, 0.12);
+  --warning: #fbbf24;
+  --warning-surface: rgba(251, 191, 36, 0.12);
+  --danger: #f87171;
+  --danger-surface: rgba(248, 113, 113, 0.12);
+  --hover: rgba(167, 139, 250, 0.1);
+  --active: rgba(167, 139, 250, 0.2);
+  --focus-ring: #c4b5fd;
+
+  /* Gradients & elevation */
+  --gradient-cta: linear-gradient(135deg, #a78bfa 0%, #ec4899 100%);
+  --gradient-hero: radial-gradient(
+      ellipse at 70% 10%,
+      rgba(236, 72, 153, 0.22),
+      transparent 55%
+    ),
+    radial-gradient(ellipse at 20% 0%, rgba(167, 139, 250, 0.25), transparent 60%),
+    #15111f;
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-glow: 0 0 24px rgba(167, 139, 250, 0.25);
+
+  /* Typography (Outfit display / Inter body, OFL — credited in README) */
+  --font-display-family: 'Outfit', 'Space Grotesk', system-ui, sans-serif;
+  --font-body-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 2.75rem/1.1 var(--font-display-family);
+  --font-h1: 1.75rem/1.2 var(--font-display-family);
+  --font-h2: 1.375rem/1.25 var(--font-display-family);
+  --font-h3: 1.125rem/1.3 var(--font-body-family);
+  --font-body: 0.9375rem/1.55 var(--font-body-family);
+  --font-body-strong: 600 0.9375rem/1.5 var(--font-body-family);
+  --font-meta: 500 0.75rem/1.4 var(--font-body-family);
+
+  /* Spacing scale (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-full: 999px;
+
+  /* Layout */
+  --max-width-reading: 680px;
+  --max-width-dashboard: 1080px;
+  --nav-height: 64px;
+  --sidebar-width: 240px;
+}

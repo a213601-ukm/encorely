@@ -1,0 +1,142 @@
+# TASKS.md — Encorely
+
+Checkbox task backlog for the approved MVP, organized by milestone.
+
+**Team:** Member T (technical — ILMUcode workspace: implementation, tests, GitHub, deployment) · Member D (non-technical — research, branding, content, user testing, documentation, demo video).
+
+**Deadline:** 8 December 2026, 11:59 AM MYT. **Feature freeze:** 8 December 2026, 09:59 AM MYT (2 hours before deadline).
+
+**Working agreement:** one GitHub repository, one local workspace (`C:\JomBina2026\Encorely`), official GitHub Actions Pages deployment only, deploy-first strategy (M0), stretch features strictly deferred until the MVP is complete.
+
+**Spec reference:** every task below traces to PROJECT_SPEC.md — features (§2), schema (§5), scheduling (§7), Running Late (§8), validation (§9), testing (§11), deployment (§12).
+
+---
+
+## Milestone M0 — Scaffold & Deploy Pipeline (deploy-first)
+
+**Owner: T. DoD: skeleton reachable at the GitHub Pages URL.**
+
+- [ ] M0.1 Create GitHub repository (single repo for the whole project)
+- [ ] M0.1 Create GitHub repository (single repo for the whole project)
+- [x] M0.2 Scaffold Vite + React 18 + JavaScript project, with `vite.config.js` `base: './'` (scaffolded file-by-file to preserve docs; `npm create vite` skipped to avoid overwriting existing files)
+- [x] M0.3 Install and verify dependencies: `react-router-dom`, `lucide-react`, `vitest` (+ react, react-dom, @vitejs/plugin-react, vite)
+- [x] M0.4 Create HashRouter routing shell: `/`, `/onboarding`, `/dashboard`, `/timeline`, `/budget`, `/checklist`, `/share` (unimplemented routes show an explicit "under development" placeholder; nav links hidden until implemented)
+- [x] M0.5 Set up `styles/tokens.css` (approved palette + spacing/typography tokens; WCAG AA contrast of actual token pairings verified computationally) and `styles/base.css` (+ `components.css`, `responsive.css` with bottom-nav/sidebar switch at 768px)
+- [x] M0.6 Add `.gitignore`, `README.md` (credits per spec §13), `public/favicon.svg` (+ original `public/logo.svg`)
+- [x] M0.7 Create `.github/workflows/deploy.yml`: checkout → `npm ci` → `npm run test` → `npm run build` → `actions/upload-pages-artifact` → `actions/deploy-pages`, permissions `pages: write` + `id-token: write`, environment `github-pages` (Node.js 22 LTS in CI)
+- [ ] M0.8 Configure repo Settings → Pages → Source: **GitHub Actions** (one-time manual step)
+- [ ] M0.9 Push to `main`, verify the deployed skeleton URL loads — **pipeline proven before feature work begins**
+
+## Milestone M1 — Pure Logic & Full Test Suite
+
+**Owner: T. DoD: `npm run test` green; no React imports anywhere in `src/logic/`.**
+
+- [ ] M1.1 `logic/time.js` — HH:MM ↔ minutes-from-midnight-of-concert-date conversion; negative values; values > 1440; `formatTime()` with day-rollover labels; midnight rollover in both directions
+- [ ] M1.2 `logic/validation.js` — gate ≤ start; positive durations; `minDurationMinutes ≤ durationMinutes`; buffers ≥ 0; date format; activity flags; budget amounts ≥ 0 and numeric (RM 0 total and zero-cost lines valid; negative/non-numeric/NaN rejected)
+- [ ] M1.3 `logic/schedule.js` — `generateTimeline(plan)`: preferred arrival targets (`firstIn`/`relaxed`/`atStart`/`custom`); five-stage pipeline (arrival near venue → queue join → admission → settled → start); early-queue-before-gate handling; hard clamp admission ≥ gateOpen; near-venue & home activity placement; departure derivation; structural feasibility flags; advisory current-time warnings (past date / departed-already), never blocking
+- [ ] M1.4 `logic/late.js` — `recalculateLate(plan, delayMinutes)`: revised departure = baseline + delay; forward recalculation; adjustment waterfall (essentials untouched → shorten to min duration, non-preferred first → skip only skippable, preferred last); revalidate all fixed constraints; per-adjustment reasons; infeasible detection with best-possible plan
+- [ ] M1.5 `logic/budget.js` — totals to 2 decimal places, paid vs still-needed, remaining budget, overspend detection (round to 2 dp before comparing)
+- [ ] M1.6 `logic/checklist.js` — suggestions by venue type (indoor/outdoor), ticket type (seated/standing), transport method, selected activities; organizer-restriction reminder
+- [ ] M1.7 `logic/sampleData.js` — fictional sample concert, `meta.isSample: true`
+- [ ] M1.8 `tests/time.test.js` — conversion, negative, > 1440, midnight rollover both directions
+- [ ] M1.9 `tests/schedule.test.js` — backward scheduling, five-stage pipeline, **admission never before gate opening** (early-queue and no-early-queue variants), arrival-target variants, activity placement, advisory warnings
+- [ ] M1.10 `tests/late.test.js` — forward recalc from baseline + delay; waterfall rules; **repeated delay adjustments never double-apply (idempotency)**; infeasible detection; diff explanations
+- [ ] M1.11 `tests/budget.test.js` — 2 dp accuracy, **zero-budget scenario**, zero-cost lines, paid vs still-needed, overspend, invalid-amount rejection
+- [ ] M1.12 `tests/validation.test.js` — all constraint rules incl. budget validation cases
+- [ ] M1.13 `tests/persistence.test.js` — full-schema localStorage round-trip; **confirmed Running Late revision survives reload**; corrupt-storage fallback to defaults; sample flag persistence
+
+## Milestone M2 — Onboarding Wizard & Persistence
+
+**Owner: T. DoD: a full plan can be created, saved, and restored after refresh.**
+
+- [ ] M2.1 `context/PlanContext.jsx` + `hooks/useLocalStorage.js` — versioned key `encorely.plan.v1`; load/save; corrupt-data fallback; `updatePlan` / `resetPlan`
+- [ ] M2.2 Wizard shell: 7 steps, `StepProgress`, back/next, per-step validation gate, inline field errors
+- [ ] M2.3 Step 1 Event — artist, concert name, date, venue, city
+- [ ] M2.4 Step 2 Timings — gate open, start (reject start < gate), indoor/outdoor, seated/standing
+- [ ] M2.5 Step 3 Timeline preferences (simple) — arrival target in plain language; early-queue yes/no/ask; defaults for queue/settle kept out of the wizard (Adjust assumptions panel owns them later)
+- [ ] M2.6 Step 4 Transport — method, travel minutes, travel buffer
+- [ ] M2.7 Step 5 Activities — suggested list + custom; durations; essential/optional; shorten/skip/preferred flags with defaults; activity location defaulting
+- [ ] M2.8 Step 6 Budget — total budget (RM 0 valid) + expense lines with paid/unpaid; reject invalid amounts
+- [ ] M2.9 Step 7 Review — summary + Generate My Plan → dashboard
+- [ ] M2.10 Re-enterable editing: dashboard "Edit plan" pre-fills the wizard
+- [ ] M2.11 Reset plan with confirmation dialog
+
+## Milestone M3 — Dashboard & Timeline
+
+**Owner: T. DoD: dashboard shows derived data consistent with logic output.**
+
+- [ ] M3.1 `hooks/useCountdown.js` — live countdown to concert start
+- [ ] M3.2 Dashboard: concert info card, countdown, prominent departure time, next planned activity, checklist %, budget summary, Running Late CTA, past-date note (advisory)
+- [ ] M3.3 Timeline page: chronological ticket-shaped items; five stages labelled; fixed anchors visually locked
+- [ ] M3.4 Timeline duration editing for movable items (validated against min duration)
+- [ ] M3.5 `AdjustAssumptionsPanel` — queue minutes, settle buffer, travel buffer, early-queue resolution
+- [ ] M3.6 Scheduling assumptions panel — plain-language assumptions incl. "verify organizer rules"
+- [ ] M3.7 Bottom nav (mobile) / sidebar nav (desktop ≥ 768px)
+
+## Milestone M4 — Running Late Flow
+
+**Owner: T. DoD: confirmed delay persists correctly and is idempotent.**
+
+- [ ] M4.1 `DelayModal` — delay input (validated minutes)
+- [ ] M4.2 Diff preview — original vs revised side by side; per-adjustment explanations; five-stage recalc shown
+- [ ] M4.3 Confirm/reject — confirm applies revision (`applyLateRevision`) and persists; reject leaves plan untouched
+- [ ] M4.4 Baseline snapshot — `late.baselineDeparture` captured before the first confirmed delay; cumulative delay tracked; duplicate entries never compound
+- [ ] M4.5 Infeasible state — best-possible plan + explicit "you may miss entry" warning; user may still confirm or reject
+- [ ] M4.6 Re-verify M1.10 idempotency tests against the wired context
+
+## Milestone M5 — Budget, Checklist, Share
+
+**Owner: T (with D reviewing copy). DoD: all three pages fully functional.**
+
+- [ ] M5.1 Budget page — categories, add/edit/delete lines, paid/unpaid, totals, remaining, overspend warning, "still needed on concert day" split (all 2 dp)
+- [ ] M5.2 Checklist page — suggestions per venue/ticket/transport/activities; CRUD; progress bar; organizer-restriction reminder
+- [ ] M5.3 Share page — formatted plain-text itinerary (readable in dark-mode chats); `navigator.share` when available; clipboard fallback with "Copied!" feedback; manual select-and-copy textarea
+- [ ] M5.4 Sample-data label included in shared text when `meta.isSample`
+
+## Milestone M6 — Landing, Polish & Final Deploy
+
+**Owner: T (with D on design feedback). DoD: deployed, tested, demo-ready.**
+
+- [ ] M6.1 Landing page — hero (tagline + gradient), intro, **Start Planning** + **Try Sample Concert** CTAs (sample labelled fictional), footer disclaimer + credits
+- [ ] M6.2 Sample concert button — loads `sampleData.js`, routes to dashboard, labelled everywhere it appears
+- [ ] M6.3 Polish pass — ticket-card motif, gradients, subtle animations, `prefers-reduced-motion`, spacing/hierarchy review with D (avoid admin-dashboard look)
+- [ ] M6.4 Accessibility — WCAG AA contrast spot-check on all token pairings, focus states, keyboard nav, semantic headings
+- [ ] M6.5 Mobile + desktop responsive verification (real device / emulator pass with D)
+- [ ] M6.6 Manual test script sign-off: wizard, sample, delay confirm/reject, refresh restore, share, navigation — checked below and dated
+- [ ] M6.7 Full `npm run test` + build + push → final deployed release
+- [ ] M6.8 README finalized — live URL, deployment steps, credits, disclaimer
+
+**Manual test script sign-off (attach date/initials):**
+- [ ] Wizard completes with valid inputs; blocks invalid inputs with clear messages
+- [ ] RM 0 budget accepted; negative/non-numeric amounts rejected
+- [ ] Confirmed delay persists after refresh; duplicate delay entry does not compound
+- [ ] Midnight-crossing plan renders correctly
+- [ ] Sample concert labelled as fictional data
+- [ ] Share works without `navigator.share`; copy feedback visible
+- [ ] No console errors on any page (mobile + desktop)
+
+## Feature Freeze — 8 Dec 2026, 09:59 AM MYT
+
+After freeze: bug fixes, copy tweaks, and final deploy **only**. No new features.
+
+## Stretch (post-MVP, only after M0–M6 are complete and deployed)
+
+- [ ] S1 Downloadable itinerary card
+- [ ] S2 Multiple saved concerts
+- [ ] S3 Calendar export
+- [ ] S4 Setlist preparation
+- [ ] S5 Fandom colour customization
+
+---
+
+## Team Member D (non-technical) Track
+
+Runs in parallel with milestones; not blocking deployment.
+
+- [ ] D1 User research summary — 3–5 concertgoer interviews; validate problem & Running Late value
+- [ ] D2 Branding — finalize name/tagline treatment, tone of voice, feedback on landing page (M6.1)
+- [ ] D3 Content — activity suggestion list, checklist suggestions, plain-language microcopy review (wizard steps, assumptions panel, delay explanations)
+- [ ] D4 Real user testing — 2–3 testers through the manual script; log issues for T to fix pre-freeze
+- [ ] D5 Documentation — user guide / pitch write-up, demo script
+- [ ] D6 Demo video — record walkthrough covering problem, solution, Running Late differentiator, sample concert
+- [ ] D7 Submission checklist — deployed URL, repo access, video link, all deliverables packaged before 8 Dec 11:59 AM MYT

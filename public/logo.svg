@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 72" role="img" aria-label="Encorely">
+  <!-- Encorely wordmark: original asset. Ticket glyph + text set for display font; the
+       rendered app wordmark uses the Outfit font via CSS (see Brand component). -->
+  <defs>
+    <linearGradient id="encGrad" x1="0" y1="0" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#A78BFA"/>
+      <stop offset="1" stop-color="#EC4899"/>
+    </linearGradient>
+    <mask id="encNotches">
+      <rect x="4" y="10" width="52" height="44" rx="10" fill="#fff"/>
+      <circle cx="38" cy="10" r="5.5" fill="#000"/>
+      <circle cx="38" cy="54" r="5.5" fill="#000"/>
+    </mask>
+  </defs>
+  <g mask="url(#encNotches)">
+    <rect x="4" y="10" width="52" height="44" rx="10" fill="url(#encGrad)"/>
+    <line x1="38" y1="16" x2="38" y2="48" stroke="#15111F" stroke-width="2" stroke-dasharray="4 3" opacity="0.85"/>
+  </g>
+  <path d="M15 40 V26 l9 -3.5 v15" stroke="#15111F" stroke-width="3.5" fill="none" stroke-linejoin="round"/>
+  <circle cx="13" cy="40" r="4" fill="#15111F"/>
+  <circle cx="22" cy="37" r="4" fill="#15111F"/>
+  <text x="70" y="47" font-family="Outfit, 'Space Grotesk', system-ui, sans-serif" font-size="36" font-weight="700" fill="#F5F3FF">Encore<tspan fill="#EC4899">ly</tspan></text>
+</svg>

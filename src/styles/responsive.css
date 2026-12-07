@@ -1,0 +1,191 @@
+/* Encorely responsive layout — bottom nav < 768px, sidebar ≥ 768px (DESIGN_GUIDE §7, §8) */
+
+/* Mobile: fixed bottom navigation, compact headers */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-subtle);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.bottom-nav a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--nav-height);
+  color: var(--text-muted);
+  font-size: 11px;
+  text-decoration: none;
+  position: relative;
+}
+
+.bottom-nav a.active {
+  color: var(--primary);
+}
+
+.bottom-nav a.active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 3px;
+  border-radius: 0 0 var(--radius-full) var(--radius-full);
+  background: var(--gradient-cta);
+}
+
+.sidebar {
+  display: none;
+}
+
+/* Desktop: fixed left sidebar at ≥ 768px */
+@media (min-width: 768px) {
+  .app-shell {
+    flex-direction: row;
+  }
+
+  .app-main {
+    max-width: none;
+    padding: var(--space-7) var(--space-6);
+    padding-bottom: var(--space-7);
+  }
+
+  .main-content {
+    flex: 1;
+    max-width: var(--max-width-dashboard);
+    margin: 0 auto;
+  }
+
+  .bottom-nav {
+    display: none;
+  }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--sidebar-width);
+    background: var(--surface-muted);
+    border-right: 1px solid var(--border-subtle);
+    padding: var(--space-5) var(--space-4);
+    gap: var(--space-6);
+  }
+
+  .sidebar-brand {
+    padding: 0 var(--space-2);
+  }
+
+  .sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .sidebar-nav a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3);
+    border-radius: var(--radius-md);
+    color: var(--text-secondary);
+    text-decoration: none;
+    position: relative;
+    min-height: 44px;
+  }
+
+  .sidebar-nav a:hover {
+    background: var(--hover);
+  }
+
+  .sidebar-nav a.active {
+    background: var(--active);
+    color: var(--primary);
+  }
+
+  .sidebar-nav a.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: var(--radius-full);
+    background: var(--gradient-cta);
+  }
+
+  .sidebar-status {
+    margin-top: auto;
+    font: var(--font-meta);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0 var(--space-3);
+  }
+}
+
+/* Card grids: single column mobile, auto-fit ≥ 280px on larger screens */
+.card-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+  .card-grid {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+}
+
+/* Hero (landing) */
+.hero {
+  background: var(--gradient-hero);
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: var(--space-8) var(--space-5);
+}
+
+.hero-display {
+  font: 800 var(--font-display);
+  line-height: 1.1;
+  margin: var(--space-4) 0;
+}
+
+@media (min-width: 1024px) {
+  .hero-display {
+    font-size: 4rem;
+  }
+}
+
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  justify-content: center;
+  margin-top: var(--space-6);
+}
+
+/* Reduced motion: fully static UI (DESIGN_GUIDE §9) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

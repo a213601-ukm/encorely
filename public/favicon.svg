@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Encorely ticket-stub favicon: notched ticket on midnight, lavender→pink gradient (original asset) -->
+  <defs>
+    <linearGradient id="encorelyGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#A78BFA"/>
+      <stop offset="1" stop-color="#EC4899"/>
+    </linearGradient>
+    <mask id="notches">
+      <rect x="6" y="14" width="52" height="36" rx="8" fill="#fff"/>
+      <circle cx="40" cy="14" r="5" fill="#000"/>
+      <circle cx="40" cy="50" r="5" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#15111F"/>
+  <g mask="url(#notches)">
+    <rect x="6" y="14" width="52" height="36" rx="8" fill="url(#encorelyGrad)"/>
+    <rect x="42" y="14" width="16" height="36" fill="#15111F" opacity="0.35"/>
+    <line x1="42" y1="18" x2="42" y2="46" stroke="#15111F" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.8"/>
+  </g>
+  <!-- Musical note mark -->
+  <path d="M20 40 V26 l8 -3 v14" stroke="#15111F" stroke-width="3" fill="none" stroke-linejoin="round"/>
+  <circle cx="18" cy="40" r="3.5" fill="#15111F"/>
+  <circle cx="26" cy="37" r="3.5" fill="#15111F"/>
+</svg>

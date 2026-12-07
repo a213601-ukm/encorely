@@ -143,6 +143,15 @@ Issues found and fixed in M6: suggested checklist items could not be permanently
 
 Pending re-verification after the M6 fixes: checklist deletion persistence after refresh, custom category persistence, restore-original-schedule flow, Running Late modal layout/labels, timeline gate-opening anchor, and the shared itinerary wording — all require a manual browser pass (owner) before final deploy.
 
+## Manual regression testing record (owner's pass, 2026-12-08, post-M6-fixes)
+
+10 of 11 checks passed: checklist deletion persistence (deleted suggestions stay deleted after refresh); custom checklist category selection and persistence; Running Late restoration (original schedule returns, unrelated budget/checklist data preserved, refresh persistence verified, a new delay applies cleanly afterwards); refresh persistence of confirmed delays; and the corrected Running Late modal behaviour.
+
+One bug found and fixed (same day):
+- [x] Changing the category of an existing SUGGESTED checklist item did not persist — `buildChecklist` always applied the generated default category, overriding the user's saved choice. Fixed: a saved category that matches the supported list now takes precedence over the generated default (invalid/missing values fall back to the default); applies to suggested and custom items; ids, completion status, and totals unchanged; no duplicates; deleted suggestions still stay deleted. 4 targeted regression tests added.
+
+Verification after the fix: 243 automated tests across 10 suites all green (239 preserved + 4 new); `npm run build` succeeds. Local commit created; final push/deploy still pending.
+
 ## Feature Freeze — 8 Dec 2026, 09:59 AM MYT
 
 After freeze: bug fixes, copy tweaks, and final deploy **only**. No new features.

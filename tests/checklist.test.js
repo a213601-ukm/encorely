@@ -301,6 +301,58 @@ describe('custom item categories (M6 regression)', () => {
     expect(edited.checklist.find((i) => i.id === 'chk_custom_1').category).toBe('Transportation')
   })
 
+  it('a user-selected category on a SUGGESTED item survives regeneration (M6 manual-testing regression)', () => {
+    // Reported bug: editing chk_ticket (default "Essentials") to
+    // "Clothing and comfort" reverted to Essentials after save + refresh,
+    // because buildChecklist always used the generated default category.
+    const plan = createSamplePlan()
+    plan.checklist = buildChecklist(plan).items
+    const doneBefore = buildChecklist(plan).progress.done
+    const moved = updateChecklistItem(plan, 'chk_ticket', { category: 'Clothing and comfort' })
+    const rebuilt = buildChecklist(moved)
+    const ticket = rebuilt.items.find((i) => i.id === 'chk_ticket')
+    expect(ticket.category).toBe('Clothing and comfort')
+    // No duplicates, id and completion status preserved, totals unchanged.
+    expect(rebuilt.items.filter((i) => i.id === 'chk_ticket')).toHaveLength(1)
+    expect(rebuilt.progress.total).toBe(buildChecklist(plan).progress.total)
+    expect(rebuilt.progress.done).toBe(doneBefore)
+    // Untouched suggestions keep their generated categories.
+    expect(rebuilt.items.find((i) => i.id === 'chk_powerbank').category).toBe('Final preparation')
+  })
+
+  it('a user-selected category on a CUSTOM item survives regeneration', () => {
+    const plan = createSamplePlan()
+    plan.checklist = [makeCustomItem('chk_custom_1', 'Fan banner', true, 'Essentials')]
+    const moved = updateChecklistItem(plan, 'chk_custom_1', { category: 'Fan items' })
+    const rebuilt = buildChecklist(moved)
+    const item = rebuilt.items.find((i) => i.id === 'chk_custom_1')
+    expect(item.category).toBe('Fan items')
+    expect(item.done).toBe(true)
+    expect(item.source).toBe('custom')
+    expect(rebuilt.items.filter((i) => i.id === 'chk_custom_1')).toHaveLength(1)
+  })
+
+  it('category change persists after a storage round-trip and does not resurrect deleted suggestions', () => {
+    const plan = createSamplePlan()
+    plan.checklist = buildChecklist(plan).items
+    const moved = updateChecklistItem(plan, 'chk_ticket', { category: 'Clothing and comfort' })
+    const deleted = deleteChecklistItem(moved, 'chk_raincoat')
+    const reloaded = JSON.parse(JSON.stringify(deleted)) // simulate refresh
+    const rebuilt = buildChecklist(reloaded)
+    expect(rebuilt.items.find((i) => i.id === 'chk_ticket').category).toBe('Clothing and comfort')
+    expect(rebuilt.items.some((i) => i.id === 'chk_raincoat')).toBe(false)
+  })
+
+  it('an invalid saved category falls back to the generated default', () => {
+    const plan = createSamplePlan()
+    plan.checklist = [
+      { id: 'chk_ticket', label: 'Ticket', done: false, source: 'suggested', category: 'Nonsense' },
+    ]
+    const rebuilt = buildChecklist(plan)
+    const generated = generateChecklistSuggestions(plan).find((i) => i.id === 'chk_ticket')
+    expect(rebuilt.items.find((i) => i.id === 'chk_ticket').category).toBe(generated.category)
+  })
+
   it('the ticket suggestion reminds users to verify original digital tickets / dynamic QR codes', () => {
     const ticket = generateChecklistSuggestions(createSamplePlan()).find((i) => i.id === 'chk_ticket')
     expect(/original|dynamic QR|screenshot may not/i.test(`${ticket.label} ${ticket.reason}`)).toBe(true)

@@ -83,7 +83,12 @@ export function buildChecklist(plan) {
         : suggestion.label,
       done: prior ? prior.done === true : false,
       source: 'suggested',
-      category: suggestion.category,
+      // A user-chosen category (edit flow) takes precedence over the
+      // generated default; missing/invalid values fall back to the default.
+      category:
+        prior && CHECKLIST_CATEGORIES.includes(prior.category)
+          ? prior.category
+          : suggestion.category,
       reason: suggestion.reason,
     })
     existingById.delete(suggestion.id)

@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   Route as RouteIcon,
   Timer,
@@ -6,7 +7,10 @@ import {
   ListChecks,
   Sparkles,
   ArrowRight,
+  Theater,
 } from 'lucide-react'
+import { usePlan } from '../context/PlanContext.jsx'
+import ConfirmDialog from '../components/ConfirmDialog.jsx'
 
 const features = [
   {
@@ -42,6 +46,19 @@ const steps = [
 ]
 
 export default function Landing() {
+  const navigate = useNavigate()
+  const { hasPlan, plan, loadSamplePlan } = usePlan()
+  const [confirmSample, setConfirmSample] = useState(false)
+
+  const trySample = () => {
+    // Replacing an existing saved plan with sample data needs confirmation.
+    if (hasPlan) {
+      setConfirmSample(true)
+      return
+    }
+    if (loadSamplePlan()) navigate('/dashboard')
+  }
+
   return (
     <div className="landing">
       <section className="hero">
@@ -60,6 +77,15 @@ export default function Landing() {
           <Link to="/onboarding" className="btn btn-primary">
             Start Planning <ArrowRight size={18} aria-hidden="true" />
           </Link>
+          <div className="cta-stack">
+            <button type="button" className="btn btn-secondary" onClick={trySample}>
+              <Theater size={18} aria-hidden="true" /> Try Sample Concert
+            </button>
+            <p className="text-meta cta-caption">
+              <Sparkles size={12} aria-hidden="true" /> Aurora Nights World Tour — fictional sample
+              data for demo
+            </p>
+          </div>
         </div>
       </section>
 
@@ -140,10 +166,28 @@ export default function Landing() {
           Built with React, Vite, react-router-dom, lucide-react &amp; Vitest · Outfit &amp; Inter
           fonts (SIL OFL)
         </p>
-        <p className="badge badge-warning" style={{ marginTop: 'var(--space-4)' }}>
-          <Sparkles size={12} aria-hidden="true" /> Development preview — M0 foundation
+        <p className="text-meta" style={{ marginTop: 'var(--space-2)' }}>
+          Sample concert data is fictional — created for this demo, not a real event.
         </p>
       </footer>
+
+      <ConfirmDialog
+        open={confirmSample}
+        title="Replace your saved plan with the sample concert?"
+        confirmLabel="Yes, load the sample"
+        cancelLabel="Keep my plan"
+        onConfirm={() => {
+          setConfirmSample(false)
+          if (loadSamplePlan()) navigate('/dashboard')
+        }}
+        onCancel={() => setConfirmSample(false)}
+      >
+        <p>
+          You already have a saved plan for “{plan?.concert?.concertName}”. Loading the fictional
+          sample concert (Aurora Nights World Tour) will replace it — your current plan will be
+          lost.
+        </p>
+      </ConfirmDialog>
     </div>
   )
 }

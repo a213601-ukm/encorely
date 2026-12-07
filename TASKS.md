@@ -49,17 +49,20 @@ Checkbox task backlog for the approved MVP, organized by milestone.
 
 **Owner: T. DoD: a full plan can be created, saved, and restored after refresh.**
 
-- [ ] M2.1 `context/PlanContext.jsx` + `hooks/useLocalStorage.js` — versioned key `encorely.plan.v1`; load/save; corrupt-data fallback; `updatePlan` / `resetPlan`
-- [ ] M2.2 Wizard shell: 7 steps, `StepProgress`, back/next, per-step validation gate, inline field errors
-- [ ] M2.3 Step 1 Event — artist, concert name, date, venue, city
-- [ ] M2.4 Step 2 Timings — gate open, start (reject start < gate), indoor/outdoor, seated/standing
-- [ ] M2.5 Step 3 Timeline preferences (simple) — arrival target in plain language; early-queue yes/no/ask; defaults for queue/settle kept out of the wizard (Adjust assumptions panel owns them later)
-- [ ] M2.6 Step 4 Transport — method, travel minutes, travel buffer
-- [ ] M2.7 Step 5 Activities — suggested list + custom; durations; essential/optional; shorten/skip/preferred flags with defaults; activity location defaulting
-- [ ] M2.8 Step 6 Budget — total budget (RM 0 valid) + expense lines with paid/unpaid; reject invalid amounts
-- [ ] M2.9 Step 7 Review — summary + Generate My Plan → dashboard
-- [ ] M2.10 Re-enterable editing: dashboard "Edit plan" pre-fills the wizard
-- [ ] M2.11 Reset plan with confirmation dialog
+- [x] M2.1 `context/PlanContext.jsx` + `hooks/useLocalStorage.js` — versioned key `encorely.plan.v1`; load/save; corrupt-data fallback; `updatePlan` / `resetPlan` (built on `logic/persistence.js` + a new pure `logic/planState.js` draft→plan/update layer; timeline/budget/checklist always derived via `generateTimeline` / `calculateBudget` / `buildChecklist`; confirmed delay re-derived through `recalculateLate` so it never double-applies; delay baseline invalidated only when concert/timeline/transport/activities change, budget/checklist edits preserve it; drafts are separate state and never persisted, so an invalid draft can never overwrite a saved plan)
+- [x] M2.2 Wizard shell: 7 steps, `StepProgress`, back/next, per-step validation gate, inline field errors (`Onboarding.jsx` + `components/StepProgress.jsx` + `components/FormControls.jsx`)
+- [x] M2.3 Step 1 Event — artist, concert name, date, venue, city (required-field + real-calendar-date validation; past dates allowed with an advisory banner)
+- [x] M2.4 Step 2 Timings — gate open, start, indoor/outdoor, seated/standing. Verified overnight rule (matches `validation.js` / `schedule.parseEventTimes`): a start clock-time earlier than the gate clock-time is read as an **overnight show (start on the next calendar day) only when the start is before 06:00**; the wizard displays the interpreted date and **requires explicit confirmation** before continuing, and same-evening inversions (e.g. gate 20:00 / start 19:00) are rejected with a clear error — never silently reinterpreted
+- [x] M2.5 Step 3 Timeline preferences (simple) — all four arrival targets in plain language (firstIn / relaxed / atStart / custom with minutes-before-start); early-queue yes/no/ask with the organizer-permission note; queue/settle defaults kept out of the wizard (Adjust assumptions panel owns them in M3)
+- [x] M2.6 Step 4 Transport — method (drive/LRT/MRT/bus/e-hailing/walk/other), travel minutes, travel buffer (user-entered estimates; no addresses, no live traffic/GPS claims)
+- [x] M2.7 Step 5 Activities — 8 suggested activities + custom; duration; essential/optional; shorten/skip/preferred flags with defaults; minimum-duration floor (half duration); stable unique ids (`act_wizard_N`); essential activities can never carry shorten/skip/preferred flags (contradiction-free by construction)
+- [x] M2.8 Step 6 Budget — total budget (RM 0 valid) + expense lines with categories and paid/unpaid; live totals from `budget.js` (planned / paid / still needed / remaining, overspend warning as non-blocking advisory); negative and non-numeric amounts rejected inline
+- [x] M2.9 Step 7 Review — ticket-style summary with per-section Edit links, real derived departure time (`generateTimeline`) and scheduling warnings; Generate My Plan validates (validatePlan) → saves → navigates to the dashboard
+- [x] M2.10 Re-enterable editing: dashboard "Edit plan" pre-fills the wizard (draft built from the saved plan; checklist, meta, and confirmed delay metadata preserved on regeneration unless scheduling inputs changed)
+- [x] M2.11 Reset plan with confirmation dialog (cancel keeps the plan; confirm clears storage and returns to the landing page)
+
+**Early implementation (moved forward from M6.2 to ease testing):**
+- [x] M6.2 (early) Sample concert button — loads `sampleData.js` via `createSamplePlan()` + `buildChecklist()`, routes to the dashboard, labelled "Sample concert — fictional data for demo" (dashboard badge + landing caption); requires confirmation before replacing an existing saved plan
 
 ## Milestone M3 — Dashboard & Timeline
 

@@ -7,6 +7,7 @@ import {
   Share2,
   Music4,
 } from 'lucide-react'
+import { PlanProvider, usePlan } from './context/PlanContext.jsx'
 import Landing from './pages/Landing.jsx'
 import Onboarding from './pages/Onboarding/Onboarding.jsx'
 import Dashboard from './pages/Dashboard.jsx'
@@ -15,11 +16,11 @@ import Budget from './pages/Budget.jsx'
 import Checklist from './pages/Checklist.jsx'
 import Share from './pages/Share.jsx'
 
-// Nav destinations hidden until implemented (spec: do not advertise unfinished features).
-// Dashboard/Timeline/Budget/Checklist/Share are routed but only reachable after their
-// milestones land; for M0 only the landing page is linked.
+// Nav destinations enabled as their milestones land. M2: the dashboard (and
+// the wizard it links back to) is functional; timeline/budget/checklist/share
+// remain hidden until M3/M5.
 const navItems = [
-  { to: '/dashboard', label: 'Home', icon: Home, enabled: false },
+  { to: '/dashboard', label: 'Home', icon: Home, enabled: true },
   { to: '/timeline', label: 'Timeline', icon: RouteIcon, enabled: false },
   { to: '/budget', label: 'Budget', icon: Wallet, enabled: false },
   { to: '/checklist', label: 'Checklist', icon: ListChecks, enabled: false },
@@ -38,6 +39,7 @@ function Brand() {
 }
 
 function AppShell({ children }) {
+  const { hasPlan } = usePlan()
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -52,7 +54,7 @@ function AppShell({ children }) {
               </NavLink>
             ))}
         </nav>
-        <p className="sidebar-status">Foundation · M0</p>
+        <p className="sidebar-status">{hasPlan ? 'Plan saved ✓' : 'Onboarding & plan · M2'}</p>
       </aside>
 
       <div className="main-content">
@@ -75,17 +77,19 @@ function AppShell({ children }) {
 export default function App() {
   return (
     <HashRouter>
-      <AppShell>
-        <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/onboarding" element={<Onboarding />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/timeline" element={<Timeline />} />
-          <Route path="/budget" element={<Budget />} />
-          <Route path="/checklist" element={<Checklist />} />
-          <Route path="/share" element={<Share />} />
-        </Routes>
-      </AppShell>
+      <PlanProvider>
+        <AppShell>
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/timeline" element={<Timeline />} />
+            <Route path="/budget" element={<Budget />} />
+            <Route path="/checklist" element={<Checklist />} />
+            <Route path="/share" element={<Share />} />
+          </Routes>
+        </AppShell>
+      </PlanProvider>
     </HashRouter>
   )
 }

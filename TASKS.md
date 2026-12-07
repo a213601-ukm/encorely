@@ -16,8 +16,8 @@ Checkbox task backlog for the approved MVP, organized by milestone.
 
 **Owner: T. DoD: skeleton reachable at the GitHub Pages URL.**
 
-- [ ] M0.1 Create GitHub repository (single repo for the whole project)
-- [ ] M0.1 Create GitHub repository (single repo for the whole project)
+- [x] M0.1 Create GitHub repository (single repo for the whole project) — public repo `a213601-ukm/encorely`, connected to the existing local repo, history preserved
+- [x] M0.7a First push to `origin/main` (tests + production build verified before push; no force-push)
 - [x] M0.2 Scaffold Vite + React 18 + JavaScript project, with `vite.config.js` `base: './'` (scaffolded file-by-file to preserve docs; `npm create vite` skipped to avoid overwriting existing files)
 - [x] M0.3 Install and verify dependencies: `react-router-dom`, `lucide-react`, `vitest` (+ react, react-dom, @vitejs/plugin-react, vite)
 - [x] M0.4 Create HashRouter routing shell: `/`, `/onboarding`, `/dashboard`, `/timeline`, `/budget`, `/checklist`, `/share` (unimplemented routes show an explicit "under development" placeholder; nav links hidden until implemented)

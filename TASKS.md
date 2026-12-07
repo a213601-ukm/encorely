@@ -156,7 +156,7 @@ Verification after the fix: 243 automated tests across 10 suites all green (239 
 
 The final manual regression test passed: existing suggested checklist items can be moved between categories and the category changes persist correctly after refresh. **All 11 manual regression checks have now passed.** Encorely is approved for final MVP release.
 
-Final release state: M0–M6 complete; 243 automated tests across 10 suites green; production build verified; commits pushed to `origin/main` and the GitHub Actions Pages deployment verified (see M6.7). Real user testing (D4), the demo video (D6), and the submission checklist (D7) remain pending and are intentionally left unmarked — no evidence of external user testing exists yet.
+Final release state: M0–M6 complete; 243 automated tests across 10 suites green; production build verified; commits pushed to `origin/main` and the GitHub Actions Pages deployment verified (run 47864811011 on `7695a9a`, success; HTML/JS/CSS/favicon all HTTP 200 at https://a213601-ukm.github.io/encorely/ with correct relative asset paths — M6.7 done). Real user testing (D4), the demo video (D6), and the submission checklist (D7) remain pending and are intentionally left unmarked — no evidence of external user testing exists yet.
 
 ## Feature Freeze — 8 Dec 2026, 09:59 AM MYT
 

@@ -17,6 +17,7 @@ import {
   isConcertDatePast,
   isConcertDateToday,
   compareWithNow,
+  currentMinutes,
 } from './time.js'
 
 /** Resolved early-queue rule: 'ask' resolves conservatively to "not allowed". */
@@ -367,6 +368,34 @@ export function generateTimeline(plan, now = new Date()) {
       homeStart,
     },
   }
+}
+
+/**
+ * The current-or-next timeline item for the dashboard's "Next planned
+ * activity" widget (spec §2.7): the first item that has not yet ended
+ * (start + duration in the future), or the last item when the whole day has
+ * passed. Advisory only — works for past and future concert dates alike.
+ *
+ * @param {object} timeline - a generateTimeline (or recalculateLate) result
+ * @param {string} concertDate - "YYYY-MM-DD"
+ * @param {Date} [now]
+ * @returns {object|null} timeline item plus an `isDone` flag for the day
+ */
+export function nextPlannedActivity(timeline, concertDate, now = new Date()) {
+  const items = timeline?.items
+  if (!Array.isArray(items) || items.length === 0) return null
+  let nowMinutes
+  try {
+    nowMinutes = currentMinutes(concertDate, now)
+  } catch {
+    return null
+  }
+  for (const item of items) {
+    if (item.start + (item.duration || 0) > nowMinutes) {
+      return { ...item, isDone: false }
+    }
+  }
+  return { ...items[items.length - 1], isDone: true }
 }
 
 function activityItem(activity, start, location) {

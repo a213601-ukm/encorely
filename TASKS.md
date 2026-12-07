@@ -68,24 +68,26 @@ Checkbox task backlog for the approved MVP, organized by milestone.
 
 **Owner: T. DoD: dashboard shows derived data consistent with logic output.**
 
-- [ ] M3.1 `hooks/useCountdown.js` — live countdown to concert start
-- [ ] M3.2 Dashboard: concert info card, countdown, prominent departure time, next planned activity, checklist %, budget summary, Running Late CTA, past-date note (advisory)
-- [ ] M3.3 Timeline page: chronological ticket-shaped items; five stages labelled; fixed anchors visually locked
-- [ ] M3.4 Timeline duration editing for movable items (validated against min duration)
-- [ ] M3.5 `AdjustAssumptionsPanel` — queue minutes, settle buffer, travel buffer, early-queue resolution
-- [ ] M3.6 Scheduling assumptions panel — plain-language assumptions incl. "verify organizer rules"
-- [ ] M3.7 Bottom nav (mobile) / sidebar nav (desktop ≥ 768px)
+- [x] M3.1 `hooks/useCountdown.js` — live countdown to concert start (Malaysia-time epoch target via `time.toEpochMilliseconds`, host-timezone independent; ticking stops once the show has started)
+- [x] M3.2 Dashboard: concert info card, countdown, prominent departure time, next planned activity (pure `schedule.nextPlannedActivity`), checklist %, budget summary, prominent pink I'm Running Late CTA, past-date note (advisory), structural + advisory warning banners, Edit Plan / Reset Plan actions
+- [x] M3.3 Timeline page: chronological ticket-shaped items; five stages labelled (arrival → queue → admission → settled → concert start); fixed anchors visually locked (Lock badge) and never movable
+- [x] M3.4 Timeline duration editing for movable items (inline stepper via pure `planState.setActivityDuration`; min-duration floors respected; edits invalidate the Running Late baseline because they change scheduling inputs, then the timeline re-derives and revalidates)
+- [x] M3.5 `AdjustAssumptionsPanel` — entry queue minutes, settle buffer, travel minutes, travel buffer, early-queue resolution; confirm-then-recompute ("Apply and recalculate" + "Reset to defaults"); delay-baseline invalidation stated explicitly when a confirmed revision exists
+- [x] M3.6 Scheduling assumptions panel — plain-language assumptions (from `generateTimeline.assumptions`) incl. "verify organizer rules" + fixed-anchor note
+- [x] M3.7 Bottom nav (mobile) / sidebar nav (desktop ≥ 768px) — Timeline route enabled; desktop sidebar keeps the plan-status slot
 
 ## Milestone M4 — Running Late Flow
 
 **Owner: T. DoD: confirmed delay persists correctly and is idempotent.**
 
-- [ ] M4.1 `DelayModal` — delay input (validated minutes)
-- [ ] M4.2 Diff preview — original vs revised side by side; per-adjustment explanations; five-stage recalc shown
-- [ ] M4.3 Confirm/reject — confirm applies revision (`applyLateRevision`) and persists; reject leaves plan untouched
-- [ ] M4.4 Baseline snapshot — `late.baselineDeparture` captured before the first confirmed delay; cumulative delay tracked; duplicate entries never compound
-- [ ] M4.5 Infeasible state — best-possible plan + explicit "you may miss entry" warning; user may still confirm or reject
-- [ ] M4.6 Re-verify M1.10 idempotency tests against the wired context
+- [x] M4.1 `DelayModal` — delay input (validated whole minutes ≥ 0; stepper + +15/+30/+60 quick chips; total-vs-additional delay distinction: when a revision is confirmed, the field asks for the ADDITIONAL delay and adds it to the confirmed total)
+- [x] M4.2 Diff preview — original vs revised side by side; per-adjustment plain-language reasons (from `late.js` diff rows); five-stage recalc shown; summary chips (revised departure, total delay, recovered minutes, settled-inside time); explicit "planning simulation, no GPS/live traffic" language
+- [x] M4.3 Confirm/reject — confirm applies `applyConfirmedRevision` via `PlanContext.applyLateRevision` and persists; reject/Back/Escape leaves the plan untouched; nothing changes until Confirm
+- [x] M4.4 Baseline snapshot — `late.baselineDeparture` captured on confirm (`applyConfirmedRevision`); cumulative total stored; re-entering the same total never compounds (idempotent `recalculateLate(plan, plan.late.delayMinutes)` re-derivation in PlanContext)
+- [x] M4.5 Infeasible state — best-possible plan + explicit "you may miss entry" danger banner; confirm-or-reject both remain available; travel-buffer suggestion shown as advice only, never auto-removed
+- [x] M4.6 Re-verify M1.10 idempotency tests against the wired context — M1.10 late.test.js (31 tests) re-run green unchanged; new `tests/integration.test.js` covers context-level flows (assumption edits invalidate the confirmed baseline; budget/checklist edits preserve it; confirmed revision re-derives identically without compounding)
+
+**M3/M4 verification:** 216 automated tests across 10 suites (202 preserved + 14 new integration tests) all green; `npm run build` succeeds. Dashboard and timeline values are pure derivations — no business logic in components. Browser GUI automation was halted at the user's instruction; manual browser testing of these screens is pending (see README status + final report).
 
 ## Milestone M5 — Budget, Checklist, Share
 

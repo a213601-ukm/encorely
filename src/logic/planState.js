@@ -169,6 +169,79 @@ export function validateDraft(draft) {
   return validatePlan(createPlanFromDraft(draft))
 }
 
+// ---------------------------------------------------------------------------
+// M3 plan-update helpers (timeline duration editing + assumption edits).
+// All are pure: they return a NEW plan and never mutate the input.
+
+/**
+ * Change a single activity's planned duration on a saved plan (timeline
+ * duration editing, spec §2.3). Guards the schema invariants: duration is a
+ * whole number >= 1, and minDurationMinutes never exceeds the new duration.
+ * Returns the input plan unchanged when the guard fails (callers validate
+ * first in the UI so an invalid edit can never be saved).
+ *
+ * @param {object} plan
+ * @param {string} activityId
+ * @param {number} durationMinutes
+ * @returns {object} new plan
+ */
+export function setActivityDuration(plan, activityId, durationMinutes) {
+  if (
+    typeof durationMinutes !== 'number' ||
+    !Number.isInteger(durationMinutes) ||
+    durationMinutes < 1
+  ) {
+    return plan
+  }
+  const activities = (plan.activities || []).map((activity) => {
+    if (activity.id !== activityId) return activity
+    const next = { ...activity, durationMinutes }
+    if (
+      typeof activity.minDurationMinutes === 'number' &&
+      activity.minDurationMinutes > durationMinutes
+    ) {
+      next.minDurationMinutes = durationMinutes
+    }
+    return next
+  })
+  return { ...plan, activities }
+}
+
+/**
+ * Edit advanced scheduling inputs (Adjust Assumptions panel, spec §2.3):
+ * entry queue minutes, settling buffer, travel minutes, travel buffer, and
+ * the early-queue resolution ('ask' resolves to a concrete choice here
+ * because the panel's options are explicit). Returns a NEW plan; invalid
+ * values are ignored (the UI validates first). Delay-baseline invalidation
+ * is NOT applied here — updatePlan handles it via schedulingInputsChanged.
+ *
+ * @param {object} plan
+ * @param {object} patch - { entryQueueMinutes?, settleMinutes?, travelMinutes?, bufferMinutes?, earlyQueue? }
+ * @returns {object} new plan
+ */
+export function applyAssumptionPatch(plan, patch) {
+  const clampInt = (value, min) =>
+    typeof value === 'number' && Number.isInteger(value) && value >= min ? value : null
+  const timelinePrefs = { ...plan.timelinePrefs }
+  if (clampInt(patch.entryQueueMinutes, 0) !== null) {
+    timelinePrefs.entryQueueMinutes = clampInt(patch.entryQueueMinutes, 0)
+  }
+  if (clampInt(patch.settleMinutes, 0) !== null) {
+    timelinePrefs.settleMinutes = clampInt(patch.settleMinutes, 0)
+  }
+  const transport = { ...plan.transport }
+  if (clampInt(patch.travelMinutes, 1) !== null) {
+    transport.travelMinutes = clampInt(patch.travelMinutes, 1)
+  }
+  if (clampInt(patch.bufferMinutes, 0) !== null) {
+    transport.bufferMinutes = clampInt(patch.bufferMinutes, 0)
+  }
+  if (patch.earlyQueue === 'yes' || patch.earlyQueue === 'no' || patch.earlyQueue === 'ask') {
+    timelinePrefs.earlyQueue = patch.earlyQueue
+  }
+  return { ...plan, timelinePrefs, transport }
+}
+
 /**
  * True when the wizard should show the past-date advisory.
  * @param {object} draft

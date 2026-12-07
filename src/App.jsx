@@ -16,12 +16,10 @@ import Budget from './pages/Budget.jsx'
 import Checklist from './pages/Checklist.jsx'
 import Share from './pages/Share.jsx'
 
-// Nav destinations enabled as their milestones land. M2: the dashboard (and
-// the wizard it links back to) is functional; timeline/budget/checklist/share
-// remain hidden until M3/M5.
+// Nav destinations enabled as their milestones land. M3: dashboard + timeline.
 const navItems = [
   { to: '/dashboard', label: 'Home', icon: Home, enabled: true },
-  { to: '/timeline', label: 'Timeline', icon: RouteIcon, enabled: false },
+  { to: '/timeline', label: 'Timeline', icon: RouteIcon, enabled: true },
   { to: '/budget', label: 'Budget', icon: Wallet, enabled: false },
   { to: '/checklist', label: 'Checklist', icon: ListChecks, enabled: false },
   { to: '/share', label: 'Share', icon: Share2, enabled: false },

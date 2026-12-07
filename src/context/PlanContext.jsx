@@ -1,11 +1,16 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import { useLocalStorage } from '../hooks/useLocalStorage.js'
-import { createPlanFromDraft, updatePlanFromDraft, validateDraft } from '../logic/planState.js'
+import {
+  createPlanFromDraft,
+  updatePlanFromDraft,
+  validateDraft,
+  schedulingInputsChanged,
+} from '../logic/planState.js'
 import { createSamplePlan } from '../logic/sampleData.js'
 import { generateTimeline } from '../logic/schedule.js'
 import { calculateBudget } from '../logic/budget.js'
 import { buildChecklist } from '../logic/checklist.js'
-import { recalculateLate } from '../logic/late.js'
+import { recalculateLate, applyConfirmedRevision, invalidateBaseline } from '../logic/late.js'
 
 /**
  * PlanContext — the single source of truth for the user's plan (spec §4).
@@ -74,10 +79,8 @@ export function PlanProvider({ children }) {
     return true
   }, [draft, editing, plan, save])
 
-  /**
-   * Replace the saved plan with the fictional sample concert. Caller
-   * confirms first (the UI asks when a plan already exists).
-   */
+  /** Replace the saved plan with the fictional sample concert. Caller
+   * confirms first (the UI asks when a plan already exists). */
   const loadSamplePlan = useCallback(() => {
     const sample = createSamplePlan()
     const checklist = buildChecklist(sample)
@@ -91,6 +94,53 @@ export function PlanProvider({ children }) {
     setDraft(null)
     setEditing(false)
   }, [clear])
+
+  /**
+   * M3/M5: update the SAVED plan directly (timeline duration editing,
+   * Adjust Assumptions, budget and checklist pages). The transformer must be
+   * pure and return a new plan; it runs against the current plan only.
+   * Confirmed delay metadata is preserved unless scheduling inputs changed
+   * (invalidateBaseline via schedulingInputsChanged) — budget/checklist edits
+   * never clear a confirmed delay.
+   *
+   * @param {(plan: object) => object} transformer - pure plan → plan
+   * @returns {boolean} true when the plan was saved
+   */
+  const updatePlan = useCallback(
+    (transformer) => {
+      if (!plan || typeof transformer !== 'function') return false
+      const next = transformer(plan)
+      if (!next) return false
+      const toSave = schedulingInputsChanged(plan, next)
+        ? invalidateBaseline(next)
+        : withFreshTimestamp(next)
+      return save(toSave) === null
+    },
+    [plan, save],
+  )
+
+  /**
+   * M4: apply a CONFIRMED Running Late revision (applyConfirmedRevision
+   * stores only late metadata, so the revision re-derives idempotently).
+   *
+   * @param {object} revision - a confirmed recalculateLate result
+   * @returns {boolean} true when the plan was saved
+   */
+  const applyLateRevision = useCallback(
+    (revision) => {
+      if (!plan || !revision) return false
+      const next = applyConfirmedRevision(plan, revision)
+      return save(next) === null
+    },
+    [plan, save],
+  )
+
+  /** Clear any confirmed Running Late revision (keep the plan itself). */
+  const clearLateRevision = useCallback(() => {
+    if (!plan) return false
+    const next = invalidateBaseline(plan)
+    return save(next) === null
+  }, [plan, save])
 
   // ---- Derived data (recomputed from the plan, never stored) --------------
   const derived = useMemo(() => {
@@ -127,6 +177,9 @@ export function PlanProvider({ children }) {
       saveFromDraft,
       loadSamplePlan,
       resetPlan,
+      updatePlan,
+      applyLateRevision,
+      clearLateRevision,
       ...derived,
     }),
     [
@@ -142,11 +195,22 @@ export function PlanProvider({ children }) {
       saveFromDraft,
       loadSamplePlan,
       resetPlan,
+      updatePlan,
+      applyLateRevision,
+      clearLateRevision,
       derived,
     ],
   )
 
   return <PlanContext.Provider value={value}>{children}</PlanContext.Provider>
+}
+
+/** Bump meta.updatedAt on a saved-plan mutation (new object). */
+function withFreshTimestamp(plan) {
+  return {
+    ...plan,
+    meta: { ...plan.meta, updatedAt: new Date().toISOString() },
+  }
 }
 
 /** Extract a wizard draft from an existing plan (Edit Plan pre-fill). */

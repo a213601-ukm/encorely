@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import {
   CalendarDays,
@@ -10,11 +10,20 @@ import {
   Trash2,
   AlertTriangle,
   Sparkles,
+  ListChecks,
+  Wallet,
+  ArrowRight,
+  Zap,
 } from 'lucide-react'
 import { usePlan } from '../context/PlanContext.jsx'
 import TicketCard, { SampleBadge } from '../components/TicketCard.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
+import DelayModal from '../components/DelayModal.jsx'
 import { Banner } from '../components/FormControls.jsx'
+import { useCountdown } from '../hooks/useCountdown.js'
+import { nextPlannedActivity } from '../logic/schedule.js'
+import { isConcertDatePast } from '../logic/time.js'
+import { formatRm } from '../logic/budget.js'
 
 function formatDateNice(dateKey) {
   if (typeof dateKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return dateKey
@@ -29,14 +38,38 @@ function formatDateNice(dateKey) {
 }
 
 /**
- * M2 minimal functional dashboard — the full dashboard (countdown, next
- * activity, widget grid, Running Late) belongs to M3. This page proves the
- * saved plan renders with real, derived values.
+ * Concert dashboard (spec §2.7): ticket hero, live countdown, departure
+ * spotlight, next planned activity, checklist + budget widgets, and the
+ * prominent pink I'm Running Late CTA. All values are derived from the
+ * plan via PlanContext — nothing here recomputes business logic.
  */
 export default function Dashboard() {
   const navigate = useNavigate()
-  const { plan, timeline, late, storageStatus, storageMessage, startEditing, resetPlan } = usePlan()
+  const {
+    plan,
+    timeline,
+    budgetSummary,
+    checklist,
+    late,
+    storageStatus,
+    storageMessage,
+    startEditing,
+    resetPlan,
+    applyLateRevision,
+  } = usePlan()
   const [confirmReset, setConfirmReset] = useState(false)
+  const [delayOpen, setDelayOpen] = useState(false)
+
+  const concertStartMinutes = timeline?.minutes?.start
+  const countdown = useCountdown(plan?.concert?.date, concertStartMinutes)
+  const past = useMemo(
+    () => (plan ? isConcertDatePast(plan.concert.date) : false),
+    [plan],
+  )
+  const nextActivity = useMemo(
+    () => (plan && timeline ? nextPlannedActivity(timeline, plan.concert.date) : null),
+    [plan, timeline],
+  )
 
   if (!plan) {
     return (
@@ -63,13 +96,15 @@ export default function Dashboard() {
   }
 
   const warnings = timeline?.warnings ?? []
-  const structural = warnings.filter((w) => w.type === 'structural')
-  const advisory = warnings.filter((w) => w.type !== 'structural')
+  const structural = warnings.filter((w) => w.type === 'structural' || w.type === 'infeasible')
+  const advisory = warnings.filter((w) => w.type !== 'structural' && w.type !== 'infeasible')
 
   const onEdit = () => {
     startEditing(plan)
     navigate('/onboarding')
   }
+
+  const onDelayConfirm = (revision) => applyLateRevision(revision)
 
   return (
     <section className="dashboard" aria-labelledby="dashboard-title">
@@ -95,19 +130,129 @@ export default function Dashboard() {
         ) : null}
       </TicketCard>
 
-      <article className="card departure-card">
-        <p className="text-meta">
-          <Timer size={12} aria-hidden="true" /> Recommended departure
-        </p>
-        <p className="departure-display text-numerics">
-          {timeline?.departureTime ?? '—'}
-        </p>
-        <p className="text-secondary departure-caption">
-          {late
-            ? `Revised departure after your confirmed ${late.delayMinutes}-minute delay.`
-            : 'Arrive on time for your activities, travel buffer, queue, and settling in.'}
-        </p>
-      </article>
+      <div className="dashboard-grid">
+        <article className="card departure-card" aria-label="Countdown to showtime">
+          <p className="text-meta">
+            <Clock size={12} aria-hidden="true" /> Countdown to showtime
+          </p>
+          {past || countdown.isPast ? (
+            <>
+              <p className="departure-display text-numerics" style={{ fontSize: '1.75rem' }}>
+                {formatClockOrDash(past)}
+              </p>
+              <p className="text-secondary departure-caption">
+                This concert date has passed — the plan is kept for reference.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="countdown text-numerics" aria-hidden="true">
+                <span>
+                  {countdown.days}
+                  <small>d</small>
+                </span>
+                <span>
+                  {String(countdown.hours).padStart(2, '0')}
+                  <small>h</small>
+                </span>
+                <span>
+                  {String(countdown.minutes).padStart(2, '0')}
+                  <small>m</small>
+                </span>
+                <span className="countdown-seconds">
+                  {String(countdown.seconds).padStart(2, '0')}
+                  <small>s</small>
+                </span>
+              </p>
+              <p className="text-secondary departure-caption" aria-live="off">
+                {countdown.days > 0
+                  ? `${countdown.days} day${countdown.days === 1 ? '' : 's'} until ${plan.concert.artist} takes the stage.`
+                  : 'until showtime.'}
+              </p>
+            </>
+          )}
+        </article>
+
+        <article className="card departure-card" aria-label="Recommended departure">
+          <p className="text-meta">
+            <Timer size={12} aria-hidden="true" /> Recommended departure
+          </p>
+          <p className="departure-display text-numerics">{timeline?.departureTime ?? '—'}</p>
+          <p className="text-secondary departure-caption">
+            {late
+              ? `Revised departure after your confirmed ${late.delayMinutes}-minute delay.`
+              : 'Arrive on time for your activities, travel buffer, queue, and settling in.'}
+          </p>
+        </article>
+
+        <article className="card widget-card card-hover" aria-label="Next planned activity">
+          <p className="text-meta">
+            <Zap size={12} aria-hidden="true" /> Next planned activity
+          </p>
+          {nextActivity ? (
+            <>
+              <p className="widget-value">{nextActivity.label}</p>
+              <p className="text-secondary text-numerics">
+                {formatRange(nextActivity)}
+              </p>
+              <Link to="/timeline" className="widget-link">
+                View full timeline <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </>
+          ) : (
+            <p className="text-secondary">No activities planned yet.</p>
+          )}
+        </article>
+
+        <article className="card widget-card card-hover" aria-label="Budget summary">
+          <p className="text-meta">
+            <Wallet size={12} aria-hidden="true" /> Budget
+          </p>
+          <p className="widget-value text-numerics">
+            {formatRm(budgetSummary?.totalPlannedSen ?? 0)}
+          </p>
+          <p className="text-secondary text-numerics">
+            {budgetSummary?.overBudget
+              ? `Over budget by ${formatRm(budgetSummary.overspendingSen)}`
+              : `${formatRm(budgetSummary?.remainingSen ?? 0)} remaining · ${formatRm(budgetSummary?.stillNeededSen ?? 0)} still needed`}
+          </p>
+          <Link to="/budget" className="widget-link">
+            Manage budget <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </article>
+
+        <article className="card widget-card card-hover" aria-label="Checklist progress">
+          <p className="text-meta">
+            <ListChecks size={12} aria-hidden="true" /> Checklist
+          </p>
+          <div className="progress" aria-hidden="true">
+            <div
+              className="progress-fill"
+              style={{
+                width: `${progressPercent(checklist)}%`,
+              }}
+            />
+          </div>
+          <p className="text-secondary text-numerics">
+            {checklist?.progress?.done ?? 0} of {checklist?.progress?.total ?? 0} done
+          </p>
+          <Link to="/checklist" className="widget-link">
+            Open checklist <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </article>
+      </div>
+
+      <button
+        type="button"
+        className="btn btn-urgent running-late-cta"
+        onClick={() => setDelayOpen(true)}
+      >
+        <Timer size={20} aria-hidden="true" /> I&apos;m Running Late
+      </button>
+      <p className="text-secondary running-late-caption">
+        Stuck in traffic? Enter your delay and Encorely re-plans the night — essentials protected,
+        every change explained.
+      </p>
 
       {structural.length > 0 ? (
         <Banner tone="danger" icon={AlertTriangle} title="Schedule may not work as entered">
@@ -141,6 +286,13 @@ export default function Dashboard() {
         </Link>
       </div>
 
+      <DelayModal
+        open={delayOpen}
+        onClose={() => setDelayOpen(false)}
+        plan={plan}
+        onConfirm={onDelayConfirm}
+      />
+
       <ConfirmDialog
         open={confirmReset}
         title="Reset your plan?"
@@ -161,4 +313,33 @@ export default function Dashboard() {
       </ConfirmDialog>
     </section>
   )
+}
+
+function formatClockOrDash(past) {
+  return past ? 'Show ended' : '—'
+}
+
+function formatRange(item) {
+  if (!item) return ''
+  const end = item.start + (item.duration || 0)
+  return item.duration > 0
+    ? `${formatTimeSafe(item.start)} – ${formatTimeSafe(end)}`
+    : formatTimeSafe(item.start)
+}
+
+function formatTimeSafe(minutes) {
+  if (typeof minutes !== 'number' || !Number.isInteger(minutes)) return '—'
+  const clock = ((minutes % 1440) + 1440) % 1440
+  const label = `${String(Math.floor(clock / 60)).padStart(2, '0')}:${String(clock % 60).padStart(2, '0')}`
+  const offset = Math.floor(minutes / 1440)
+  if (offset === 0) return label
+  if (offset === 1) return `${label} (next day)`
+  if (offset === -1) return `${label} (previous day)`
+  return `${label} (+${offset} days)`
+}
+
+function progressPercent(checklist) {
+  const total = checklist?.progress?.total ?? 0
+  if (total === 0) return 0
+  return Math.round(((checklist.progress.done ?? 0) / total) * 100)
 }

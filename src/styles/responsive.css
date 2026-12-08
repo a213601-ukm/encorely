@@ -1,4 +1,7 @@
-/* Encorely responsive layout — bottom nav < 768px, sidebar ≥ 768px (DESIGN_GUIDE §7, §8) */
+/* Encorely responsive layout — bottom nav < 1024px, sidebar ≥ 1024px.
+   Nav switch moved from 768px to 1024px in the tablet hotfix so portrait
+   tablets (768–834px) keep the mobile bottom nav instead of a cramped
+   desktop sidebar (DESIGN_GUIDE §7, §8). */
 
 /* Mobile: fixed bottom navigation, compact headers */
 .bottom-nav {
@@ -47,10 +50,23 @@
   display: none;
 }
 
-/* Desktop: fixed left sidebar at ≥ 768px */
+/* Tablet range (768–1023px): keep the mobile bottom nav (and its bottom
+   padding clearance), but widen the reading column. */
 @media (min-width: 768px) {
+  .app-main {
+    max-width: var(--max-width-reading);
+    padding: var(--space-7) var(--space-6);
+    padding-bottom: calc(var(--nav-height) + var(--space-6));
+  }
+}
+
+/* Desktop: fixed left sidebar at ≥ 1024px */
+@media (min-width: 1024px) {
   .app-shell {
     flex-direction: row;
+    /* The sidebar is position: fixed (out of flow), so the shell must
+       explicitly reserve its width to keep content clear of it. */
+    padding-left: var(--sidebar-width);
   }
 
   .app-main {
@@ -63,6 +79,7 @@
     flex: 1;
     max-width: var(--max-width-dashboard);
     margin: 0 auto;
+    min-width: 0;
   }
 
   .bottom-nav {
@@ -222,7 +239,7 @@
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1180px) {
   .landing-features {
     grid-template-columns: repeat(4, 1fr);
   }

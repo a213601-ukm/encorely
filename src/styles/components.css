@@ -385,7 +385,7 @@ select.input {
   background: linear-gradient(to top, var(--bg-midnight) 60%, transparent);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .wizard-nav {
     bottom: var(--space-4);
   }
@@ -804,7 +804,9 @@ select.input {
   }
 }
 
-@media (min-width: 1024px) {
+/* Three columns only once the viewport clears the fixed sidebar plus the
+   dashboard column with room to spare (tablet landscape hotfix). */
+@media (min-width: 1180px) {
   .dashboard-grid {
     grid-template-columns: repeat(3, 1fr);
   }
@@ -830,6 +832,7 @@ select.input {
 
 .countdown {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-3);
   margin: var(--space-3) 0;
